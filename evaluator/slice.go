@@ -17,9 +17,9 @@ func Slice(args ...object.Object) object.Object {
 	Array := args[0].(*object.Array).Elements
 	Len := len(Array)
 	Start := int(args[1].(*object.Integer).Value)
-	End := int(args[2].(*object.Integer).Value)+1
+	End := int(args[2].(*object.Integer).Value)
 	if Start < 0 || End > Len {
-		return newError("Index to slice() is out of range [%d:%d]", Start, End-1)
+		return newError("Index to slice() is out of range [%d:%d]", Start, End)
 	}
 	ASlice := Array[Start:End]
 	return &object.Array{Elements: ASlice}
