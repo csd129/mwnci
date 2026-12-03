@@ -1,11 +1,3 @@
-
-include(
-    "file",
-    "ps",
-    "string",
-    "methods"
-)
-
 /*
  Define some handy constants
 */
@@ -32,6 +24,15 @@ can run.
 Path=env()["PATH"]
 Path="/sbin:/usr/sbin:" + Path
 setenv("PATH", Path)
+
+
+include(
+    "file",
+    "os",
+    "ps",
+    "string",
+    "methods"
+)
 
 if (!INCLUDE["MAIN"]) {
     set(INCLUDE, "MAIN", true)
