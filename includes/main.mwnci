@@ -1,41 +1,41 @@
+if (!INCLUDE["MAIN"]) {
+    set(INCLUDE, "MAIN", true)
+
 /*
  Define some handy constants
 */
-const OS=getos()
-const ARCH=arch()
-const ARGV=args()
-const ARGC=len(ARGV)
-const PID=getpid()
-const NULL=null     // for those that like a good solid null
-const PROGNAME = (ARGC > 0) ? basename(ARGV[0]) : ""
+    const OS=getos()
+    const ARCH=arch()
+    const ARGV=args()
+    const ARGC=len(ARGV)
+    const PID=getpid()
+    const NULL=null     // for those that like a good solid null
+    const PROGNAME = (ARGC > 0) ? basename(ARGV[0]) : ""
 
 /*
  Rather than opening these by name/path we have magic-strings which
  are recognized by our "open" primitive.
 */
-const STDIN= open("!STDIN!")
-const STDOUT=open("!STDOUT!")
-const STDERR=open("!STDERR!")
+    const STDIN= open("!STDIN!")
+    const STDOUT=open("!STDOUT!")
+    const STDERR=open("!STDERR!")
 
 /*
 Update PATH to make sure /sbin * /usr/sbin are available for commands users
 can run.
 */
-Path=env()["PATH"]
-Path="/sbin:/usr/sbin:" + Path
-setenv("PATH", Path)
+    Path=env()["PATH"]
+    Path="/sbin:/usr/sbin:" + Path
+    setenv("PATH", Path)
 
 
-include(
-    "file",
-    "os",
-    "ps",
-    "string",
-    "methods"
-)
-
-if (!INCLUDE["MAIN"]) {
-    set(INCLUDE, "MAIN", true)
+    include(
+        "file",
+        "os",
+        "ps",
+        "string",
+        "methods"
+    )
 
 //
 // Argument checker for all functions
