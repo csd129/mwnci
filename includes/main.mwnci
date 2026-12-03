@@ -1,6 +1,3 @@
-if (!INCLUDE["MAIN"]) {
-    set(INCLUDE, "MAIN", true)
-
 /*
  Define some handy constants
 */
@@ -28,6 +25,8 @@ can run.
     Path="/sbin:/usr/sbin:" + Path
     setenv("PATH", Path)
 
+if (!INCLUDE["MAIN"]) {
+    set(INCLUDE, "MAIN", true)
 
     include(
         "file",
