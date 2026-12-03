@@ -74,8 +74,10 @@ if (!INCLUDE["MAIN"]) {
     function uptime() {
         switch (OS) {
             case /freebsd/ , /darwin/ {
-                Sysctl=sysctl("kern.boottime")
-                Boot=int(trim(fields(Sysctl["kern.boottime"])[3],","))
+                Sysctl=trim(system("sysctl kern.boottime"))
+                Start=split(Sysctl, "}")
+                Start=trim(Start[1])
+                Boot=datetoepoch(Start, "%a %b %e %T %Y")
                 Seconds=time() - Boot
             }
             case "openbsd" {
