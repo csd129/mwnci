@@ -1,3 +1,4 @@
+
 include(
     "file",
     "ps",
@@ -72,10 +73,15 @@ if (!INCLUDE["MAIN"]) {
 
     function uptime() {
         switch (OS) {
-            case /bsd/ , /darwin/ {
+            case /freebsd/ , /darwin/ {
                 Sysctl=sysctl("kern.boottime")
                 Boot=int(trim(fields(Sysctl["kern.boottime"])[3],","))
                 Seconds=time() - Boot
+            }
+            case "openbsd" {
+                Date=sysctl("kern.boottime")["kern.boottime"]
+                Date=datetoepoch(Date, "%a %b %e %T %Y")
+                Seconds=time() - Date
             }
             case "linux" {
                 Seconds=int(fields(trim(cat("/proc/uptime")))[0])
@@ -660,10 +666,11 @@ if (!INCLUDE["MAIN"]) {
 
     function sysctl(Options="") {
         SctlHash={}
+
         if (len(Options) > 0) {
-            Data=system("sysctl -e " + Options + " 2>/dev/null; exit 0")
+            Data=system("sysctl " + Options + " 2>/dev/null; exit 0")
         } else {
-            Data=system("sysctl -ea 2>/dev/null; exit 0")
+            Data=system("sysctl -a 2>/dev/null; exit 0")
         }
         if (len(Data) > 0) {
             Data=split(trim(Data), "\n")

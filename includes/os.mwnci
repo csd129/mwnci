@@ -1,3 +1,4 @@
+
 if (!INCLUDE["OS"]) {
     set(INCLUDE, "OS", true)
 
@@ -15,6 +16,15 @@ if (!INCLUDE["OS"]) {
         case /bsd/ {
             include("os_bsd")
         }
+    }
+
+    function loadavg() {
+        Data=trim(system("uptime"))
+	Data=replaceall(Data, "load averages", "load average")
+        Data=cut(Data, "load average:")
+        Data=Data[len(Data)-1]
+	Data=float(fields(trim(replaceall(Data, ",", " "))))
+	return Data
     }
 
     function termsize() {

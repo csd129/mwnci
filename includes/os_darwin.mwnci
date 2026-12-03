@@ -85,7 +85,6 @@ if (!INCLUDE["OSDARWIN"]) {
                 return DiskHash
             }
         }
-println("Cmd=", Cmd)
         Mounted=shift(split(system(Cmd),"\n"))
         Length=len(Mounted)-1
         Count=0
