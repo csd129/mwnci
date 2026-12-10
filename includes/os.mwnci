@@ -1,4 +1,3 @@
-
 if (!INCLUDE["OS"]) {
     set(INCLUDE, "OS", true)
 
@@ -13,8 +12,11 @@ if (!INCLUDE["OS"]) {
         case "darwin" {
             include("os_bsd", "os_darwin")
         }
-        case /bsd/ {
+        case "freebsd" {
             include("os_bsd")
+        }
+	case "openbsd" {
+            include("os_openbsd")
         }
     }
 

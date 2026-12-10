@@ -37,4 +37,36 @@ if (!INCLUDE["OSLINUX"]) {
         DataHash={"Procs": ProcHash, "Memory": MemHash, "Swap": SwapHash, "IO": IOHash, "System": SysHash, "CPU": CpuHash}
         return DataHash
     }
+
+    function sysctl(Needle="") {
+        if (len(Needle) > 0) {
+            CMD="sysctl " + Needle
+        } else {
+            CMD="sysctl -a"
+        }
+        CMD=CMD + " 2>/dev/null; exit 0"
+        Data=split(trim(system(CMD)), "\n")
+        SysctlHash={}
+        foreach Line in Data {
+            SLine=cut(Line, " = ")
+            Key=SLine[0]
+            Value=trim(SLine[1])
+            if (len(Value) > 0) {
+                if (isnum(Value)) {
+                    if (len(Value) < 20) {
+                        Value=int(Value)
+                    }
+                } else {
+                    if (contains(Value, "\t")) {
+                        Value=int(fields(Value))
+                    }
+                }
+            }
+            set(SysctlHash,Key, Value)
+        }
+        if (len(Needle) > 0) {
+            return SysctlHash[Needle]
+        }
+        return SysctlHash
+    }
 }

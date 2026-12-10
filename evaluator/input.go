@@ -1,10 +1,9 @@
 package evaluator
 
 import (
-	"fmt"
 	"mwnci/object"
 	"mwnci/typing"
-	"github.com/peterh/liner"
+	"github.com/ergochat/readline"
 )
 
 func Input(args ...object.Object) object.Object {
@@ -19,13 +18,15 @@ func Input(args ...object.Object) object.Object {
 	if len(args) == 1 {
 		prompt = args[0].(*object.String).Value
 	}
-	line := liner.NewLiner()
-	defer line.Close()
-	line.SetCtrlCAborts(true)
-	entered, err := line.Prompt(prompt)
-	if err == liner.ErrPromptAborted {
-		fmt.Printf("Aborted\n")
+	rl, err := readline.New(prompt)
+	if err != nil {
+		return newError("%s", err.Error())
 	}
+	entered, err := rl.ReadLine()
+	if err != nil {
+		return newError("%s", err.Error())
+	}
+	
 
 	return &object.String{Value: string(entered)}
 }

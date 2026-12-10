@@ -10,7 +10,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/chzyer/readline"
+	"github.com/ergochat/readline"
 )
 
 var (
@@ -63,7 +63,7 @@ func Start(in io.Reader, out io.Writer, NOMETHODS bool) {
 		cmd = strings.TrimSpace(cmd)
 		cmd = strings.TrimSuffix(cmd, ":")
 		if len(cmd) > 0 {
-			rl.SaveHistory(cmd)
+			//			rl.SaveHistory(cmd)
 			l := lexer.New(cmd)
 			p := parser.New(l)
 

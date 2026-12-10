@@ -19,7 +19,6 @@ func Shift(args ...object.Object) object.Object {
 	if len(args) == 2 {
 		amount = int(args[1].(*object.Integer).Value)
 	}
-	//	newArray := arr.Copy()
 	length := len(arr.Elements)
 	if amount < 0 {
 		amount = 0
