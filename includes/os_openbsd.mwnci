@@ -1,0 +1,81 @@
+function create_array(Kval, Vval) {
+    none="none"
+    Hashy={}
+    Arr=[]
+    Vval=trimprefix(Vval,"(")
+    Vval=trimsuffix(Vval, ")")
+    Vval=replaceall(Vval, " = ", "=")
+    Vval=replaceall(Vval, ", ", " ")
+    Vval=fields(Vval)
+    foreach Entry in Vval {
+        Line=split(Entry, "=")
+        K=Line[0]
+        V=Line[1]
+        if (contains(V, "(")) {
+            V=trimprefix(V,"(")
+            V=trimsuffix(V, ")")
+            V=eval("int([" + string(V) + "])")
+            return V
+        }
+        if (isnum(V)) {
+            V=int(V)
+        }
+        set(Hashy, K, V)
+    }
+    return Hashy
+}
+
+function sysctl(Needle="") {
+    CMD="sysctl -a 2>/dev/null; exit 0"
+    Data=split(trim(system(CMD)), "\n")
+    SysctlHash={}
+    foreach Line in Data {
+        Line=replace(Line,"=", " = ", 1)
+        Line=replaceall(Line, "high water", "high_water")
+        SLine=cut(Line, " = ")
+        Key=SLine[0]
+        Value=trim(SLine[1])
+        if (len(Value) > 0) {
+            if (isnum(Value)) {
+                if (len(Value) < 20) {
+                    Value=int(Value)
+                }
+            } else {
+                if (contains(Value, ",")) {
+                    Split=split(Value, ",")
+                    Rem=join(Split, "")
+                    if (isnum(Rem)) {
+                        Value=int(Split)
+                    }
+                } 
+                if (type(Value) == "string") {
+                    if (contains(Value, "=") || (hasprefix(Value, "(") && hassuffix(Value, ")"))) {
+                        Value=create_array(Key, Value)
+                    }
+		        }
+            }
+        }
+	    set(SysctlHash,Key, Value)
+    }
+    if (len(Needle) > 0) {
+         return SysctlHash[Needle]
+    }
+    return SysctlHash
+}
+
+
+    function datetoepoch(Date="", Format="") {
+        if (!checkfunctype("datetoepoch", "string", Date)) {exit(1)}
+        if (!checkfunctype("datetoepoch", "string", Format)) {exit(1)}
+        if (Date == "") {
+            Cmd="`date +%s`"
+        } else {
+            Cmd=sprintf("`date -j -f \"%s\" \"%s\" +%%s`", Format, Date)
+        }
+        Result=eval(Cmd)
+        if (len(Result["stderr"]) > 0) {
+            println(Result["stderr"])
+            return null
+        }
+        return int(trim(Result["stdout"]))
+    }
