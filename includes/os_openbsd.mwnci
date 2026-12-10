@@ -25,43 +25,43 @@ function create_array(Kval, Vval) {
     return Hashy
 }
 
-function sysctl(Needle="") {
-    CMD="sysctl -a 2>/dev/null; exit 0"
-    Data=split(trim(system(CMD)), "\n")
-    SysctlHash={}
-    foreach Line in Data {
-        Line=replace(Line,"=", " = ", 1)
-        Line=replaceall(Line, "high water", "high_water")
-        SLine=cut(Line, " = ")
-        Key=SLine[0]
-        Value=trim(SLine[1])
-        if (len(Value) > 0) {
-            if (isnum(Value)) {
-                if (len(Value) < 20) {
-                    Value=int(Value)
+    function sysctl(Needle="") {
+        CMD="sysctl -a 2>/dev/null; exit 0"
+        Data=split(trim(system(CMD)), "\n")
+        SysctlHash={}
+        foreach Line in Data {
+            Line=replace(Line,"=", " = ", 1)
+            Line=replaceall(Line, "high water", "high_water")
+            SLine=cut(Line, " = ")
+            Key=SLine[0]
+            Value=trim(SLine[1])
+            if (len(Value) > 0) {
+                if (isnum(Value)) {
+                    if (len(Value) < 20) {
+                        Value=int(Value)
+                    }
+                } else {
+                    if (contains(Value, ",")) {
+                        Split=split(Value, ",")
+                        Rem=join(Split, "")
+                        if (isnum(Rem)) {
+                            Value=int(Split)
+                        }
+                    } 
+                    if (type(Value) == "string") {
+                        if (contains(Value, "=") || (hasprefix(Value, "(") && hassuffix(Value, ")"))) {
+                            Value=create_array(Key, Value)
+                        }
+                    }
                 }
-            } else {
-                if (contains(Value, ",")) {
-                    Split=split(Value, ",")
-                    Rem=join(Split, "")
-                    if (isnum(Rem)) {
-                        Value=int(Split)
-                    }
-                } 
-                if (type(Value) == "string") {
-                    if (contains(Value, "=") || (hasprefix(Value, "(") && hassuffix(Value, ")"))) {
-                        Value=create_array(Key, Value)
-                    }
-		        }
             }
+            set(SysctlHash,Key, Value)
         }
-	    set(SysctlHash,Key, Value)
+        if (len(Needle) > 0) {
+             return SysctlHash[Needle]
+        }
+        return SysctlHash
     }
-    if (len(Needle) > 0) {
-         return SysctlHash[Needle]
-    }
-    return SysctlHash
-}
 
 
     function datetoepoch(Date="", Format="") {
