@@ -1,29 +1,29 @@
-function create_array(Kval, Vval) {
-    none="none"
-    Hashy={}
-    Arr=[]
-    Vval=trimprefix(Vval,"(")
-    Vval=trimsuffix(Vval, ")")
-    Vval=replaceall(Vval, " = ", "=")
-    Vval=replaceall(Vval, ", ", " ")
-    Vval=fields(Vval)
-    foreach Entry in Vval {
-        Line=split(Entry, "=")
-        K=Line[0]
-        V=Line[1]
-        if (contains(V, "(")) {
-            V=trimprefix(V,"(")
-            V=trimsuffix(V, ")")
-            V=eval("int([" + string(V) + "])")
-            return V
+    function create_array(Kval, Vval) {
+        none="none"
+        Hashy={}
+        Arr=[]
+        Vval=trimprefix(Vval,"(")
+        Vval=trimsuffix(Vval, ")")
+        Vval=replaceall(Vval, " = ", "=")
+        Vval=replaceall(Vval, ", ", " ")
+        Vval=fields(Vval)
+        foreach Entry in Vval {
+            Line=split(Entry, "=")
+            K=Line[0]
+            V=Line[1]
+            if (contains(V, "(")) {
+                V=trimprefix(V,"(")
+                V=trimsuffix(V, ")")
+                V=eval("int([" + string(V) + "])")
+                return V
+            }
+            if (isnum(V)) {
+                V=int(V)
+            }
+            set(Hashy, K, V)
         }
-        if (isnum(V)) {
-            V=int(V)
-        }
-        set(Hashy, K, V)
+        return Hashy
     }
-    return Hashy
-}
 
     function sysctl(Needle="") {
         CMD="sysctl -a 2>/dev/null; exit 0"
@@ -55,10 +55,10 @@ function create_array(Kval, Vval) {
                     }
                 }
             }
-            set(SysctlHash,Key, Value)
+	    set(SysctlHash,Key, Value)
         }
         if (len(Needle) > 0) {
-             return SysctlHash[Needle]
+            return SysctlHash[Needle]
         }
         return SysctlHash
     }
@@ -78,4 +78,36 @@ function create_array(Kval, Vval) {
             return null
         }
         return int(trim(Result["stdout"]))
+    }
+
+    function kcon(Value) {
+        End=Value[len(Value)-1]
+        Value=int(trimsuffix(Value, End))
+        switch (End) {
+            case "M" {
+                Value=Value * 1024
+            }
+            case "G" {
+                Value=Value * 1024 * 1024
+            }
+            case "T" {
+                Value=Value * 1024 * 1024 * 1024
+            }
+        }
+        return Value
+    }
+
+    function vmstat() {
+        Data=system("vmstat -c 2")
+        Data=tail(split(trim(Data), "\n"), 2)
+        Info=fields(Data[0])
+        ProcHash={"Run": int(Info[0]), "Sleep": int(Info[1])}
+        Avm=kcon(Info[2])
+        Free=kcon(Info[3])
+        MemHash={"Avm": Avm, "Free": Free}
+        PageHash={"Fault": int(Info[4]), "Reclaim": int(Info[5]), "PageIn": int(Info[6]), "PageOut": int(Info[7]), "Freed": int(Info[8]), "Scan": int(Info[9])}
+        TrapHash={"Intr": int(Info[12]), "Sys": int(Info[13]), "Cntxt": int(Info[14])}
+        CpuHash={"User": int(Info[15]), "Sys": int(Info[16]), "Idle": int(Info[17])}
+        DataHash={"Procs": ProcHash, "Memory": MemHash, "Page": PageHash, "Traps": TrapHash, "Cpu": CpuHash}
+        return DataHash
     }
