@@ -1,122 +1,122 @@
 if (!INCLUDE["OSBSD"]) {
-    set(INCLUDE, "OSBSD", true)
-    if (!INCLUDE["STRING"]) {include("string")}
+  set(INCLUDE, "OSBSD", true)
+  if (!INCLUDE["STRING"]) {include("string")}
 
-    function free() {
-        switch (OS) {
-            case /bsd/ {
-                Swap=split(trim(system("swapinfo")), "\n")
-                SwapData=fields(Swap[1])
-                SwapSize=int(SwapData[1])
-                SwapUsed=int(SwapData[2])
-                SwapFree=int(SwapData[3])
+  function free() {
+    switch (OS) {
+      case /bsd/ {
+        Swap=split(trim(system("swapinfo")), "\n")
+        SwapData=fields(Swap[1])
+        SwapSize=int(SwapData[1])
+        SwapUsed=int(SwapData[2])
+        SwapFree=int(SwapData[3])
+      }
+      case "darwin" {
+        Swap=fields(sysctl("vm.swapusage")["vm.swapusage"])
+        SwapSize=float(trim(Swap[2], "M")) * 1024
+        SwapUsed=float(trim(Swap[5], "M")) * 1024
+        SwapFree=float(trim(Swap[8], "M")) * 1024
+      }
+    }
+    Mem=memstat()
+    MemHash={"mem": {"buffcache": Mem["buffers"] / 1024, "available": Mem["available"] / 1024, "total": Mem["total"] / 1024, "used": Mem["used"] / 1024, "free": Mem["free"] / 1024}}
+    SwapHash={"free": int(SwapFree), "total": int(SwapSize), "used": int(SwapUsed)}
+    set(MemHash, "swap", SwapHash)
+    return MemHash
+  }
+
+  function datetoepoch(Date="", Format="") {
+    if (!checkfunctype("datetoepoch", "string", Date)) {exit(1)}
+    if (!checkfunctype("datetoepoch", "string", Format)) {exit(1)}
+    if (Date == "") {
+      Cmd="`date +%s`"
+    } else {
+      Cmd=sprintf("`date -j -f \"%s\" \"%s\" +%%s`", Format, Date)
+    }
+    Result=eval(Cmd)
+    if (len(Result["stderr"]) > 0) {
+      println(Result["stderr"])
+      return null
+    }
+    return int(trim(Result["stdout"]))
+  }
+
+  function vmstat() {
+    Data=system("vmstat -H -c 2")
+    Data=tail(split(trim(Data), "\n"), 2)
+    DataHash={}
+    Info=fields(Data[0])
+    ProcHash={"Run": int(Info[0]), "Block": int(Info[1]), "Swapd": int(Info[2])}
+    MemHash={"Virt": int(Info[3]), "Free": int(Info[4])}
+    PageHash={"Fault": int(Info[5]), "React": int(Info[6]), "PageIn": int(Info[7]), "PageOut": int(Info[8]), "Freed": int(Info[9]), "Scan": int(Info[10])}
+    FaultHash={"In": int(Info[13]), "Sys": int(Info[14]), "Cntxt": int(Info[15])}
+    CPUHash={"User": int(Info[16]), "Sys": int(Info[17]), "Idle": int(Info[18])}
+    DataHash={"Procs": ProcHash, "Memory": MemHash, "Page": PageHash, "Fault": FaultHash, "CPU": CPUHash}
+    return DataHash
+  }
+
+  function sysctl(Needle="") {
+    if (len(Needle) == 0) {
+      CMD="sysctl -ea 2>/dev/null; exit 0"
+    } else {
+      CMD="sysctl -e " + Needle + " 2>/dev/null; exit 0"
+    }
+
+    Data=split(trim(system(CMD)), "\n")
+    SysctlHash={}
+    foreach Line in Data {
+      Line=replace(Line,"=", " = ", 1)
+      Line=replaceall(Line, "high water", "high_water")
+      SLine=cut(Line, " = ")
+      Key=SLine[0]
+      Value=trim(SLine[1])
+      if (contains(Key, ".")) {
+        if (len(Value) > 0) {
+          if (isnum(Value)) {
+            if (len(Value) < 20) {
+              Value=int(Value)
             }
-            case "darwin" {
-                Swap=fields(sysctl("vm.swapusage")["vm.swapusage"])
-                SwapSize=float(trim(Swap[2], "M")) * 1024
-                SwapUsed=float(trim(Swap[5], "M")) * 1024
-                SwapFree=float(trim(Swap[8], "M")) * 1024
+          } else {
+            Split=split(Value, " ")
+            Rem=join(Split, "")
+            if (isnum(Rem)) {
+              Value=int(Split)
             }
-        }
-        Mem=memstat()
-        MemHash={"mem": {"buffcache": Mem["buffers"] / 1024, "available": Mem["available"] / 1024, "total": Mem["total"] / 1024, "used": Mem["used"] / 1024, "free": Mem["free"] / 1024}}
-        SwapHash={"free": int(SwapFree), "total": int(SwapSize), "used": int(SwapUsed)}
-        set(MemHash, "swap", SwapHash)
-        return MemHash
-    }
-
-    function datetoepoch(Date="", Format="") {
-        if (!checkfunctype("datetoepoch", "string", Date)) {exit(1)}
-        if (!checkfunctype("datetoepoch", "string", Format)) {exit(1)}
-        if (Date == "") {
-            Cmd="`date +%s`"
-        } else {
-            Cmd=sprintf("`date -j -f \"%s\" \"%s\" +%%s`", Format, Date)
-        }
-        Result=eval(Cmd)
-        if (len(Result["stderr"]) > 0) {
-            println(Result["stderr"])
-            return null
-        }
-        return int(trim(Result["stdout"]))
-    }
-
-    function vmstat() {
-        Data=system("vmstat -H -c 2")
-        Data=tail(split(trim(Data), "\n"), 2)
-        DataHash={}
-        Info=fields(Data[0])
-        ProcHash={"Run": int(Info[0]), "Block": int(Info[1]), "Swapd": int(Info[2])}
-        MemHash={"Virt": int(Info[3]), "Free": int(Info[4])}
-        PageHash={"Fault": int(Info[5]), "React": int(Info[6]), "PageIn": int(Info[7]), "PageOut": int(Info[8]), "Freed": int(Info[9]), "Scan": int(Info[10])}
-        FaultHash={"In": int(Info[13]), "Sys": int(Info[14]), "Cntxt": int(Info[15])}
-        CPUHash={"User": int(Info[16]), "Sys": int(Info[17]), "Idle": int(Info[18])}
-        DataHash={"Procs": ProcHash, "Memory": MemHash, "Page": PageHash, "Fault": FaultHash, "CPU": CPUHash}
-        return DataHash
-    }
-
-    function sysctl(Needle="") {
-        if (len(Needle) == 0) {
-            CMD="sysctl -ea 2>/dev/null; exit 0"
-        } else {
-            CMD="sysctl -e " + Needle + " 2>/dev/null; exit 0"
-        }
-
-        Data=split(trim(system(CMD)), "\n")
-        SysctlHash={}
-        foreach Line in Data {
-            Line=replace(Line,"=", " = ", 1)
-            Line=replaceall(Line, "high water", "high_water")
-            SLine=cut(Line, " = ")
-            Key=SLine[0]
-            Value=trim(SLine[1])
-            if (contains(Key, ".")) {
-                if (len(Value) > 0) {
-                    if (isnum(Value)) {
-                        if (len(Value) < 20) {
-                            Value=int(Value)
-                        }
-                    } else {
-                        Split=split(Value, " ")
-                        Rem=join(Split, "")
-                        if (isnum(Rem)) {
-                            Value=int(Split)
-                        }
-                        if (type(Value) == "string") {
-                            if (hasprefix(Value, "{")) {
-                                if(!contains(Value, "=")) {
-                                    Value=trimprefix(Value, "{ ")
-                                    Value=fields(trim(trimsuffix(Value, " }")))
-                                    Value=float(Value)
-                                } else {
-                                    RBrace=index(Value, "}")
-                                    Hashy=substr(Value, 2, RBrace-2)
-                                    Text=trim(substr(Value, RBrace+1, len(Value)))
-                                    Hashy=replaceall(Hashy, " = ", "=")
-                                    Hashy=replaceall(Hashy, ",",  " ")
-                                    Hashy=fields(Hashy)
-                                    Hash={}
-                                    Val=[]
-                                    foreach Entry in Hashy {
-                                        Entry=split(Entry, "=")
-                                        HKey=Entry[0]
-                                        if (isnum(Entry[1])) {HVal=int(Entry[1])}
-                                        set(Hash, HKey, HVal)
-			            }
-                                    push(Val, Hash)
-                                    push(Val, Text)
-                                    Value=copy(Val)
-                                }
-                            }
-                        }
-                    }
+            if (type(Value) == "string") {
+              if (hasprefix(Value, "{")) {
+                if(!contains(Value, "=")) {
+                  Value=trimprefix(Value, "{ ")
+                  Value=fields(trim(trimsuffix(Value, " }")))
+                  Value=float(Value)
+                } else {
+                  RBrace=index(Value, "}")
+                  Hashy=substr(Value, 2, RBrace-2)
+                  Text=trim(substr(Value, RBrace+1, len(Value)))
+                  Hashy=replaceall(Hashy, " = ", "=")
+                  Hashy=replaceall(Hashy, ",",  " ")
+                  Hashy=fields(Hashy)
+                  Hash={}
+                  Val=[]
+                  foreach Entry in Hashy {
+                    Entry=split(Entry, "=")
+                    HKey=Entry[0]
+                    if (isnum(Entry[1])) {HVal=int(Entry[1])}
+                    set(Hash, HKey, HVal)
+			      }
+                  push(Val, Hash)
+                  push(Val, Text)
+                  Value=copy(Val)
                 }
-                set(SysctlHash,Key, Value)
+              }
             }
+          }
         }
-        if (len(Needle) > 0) {
-             return SysctlHash[Needle]
-        }
-        return SysctlHash
+        set(SysctlHash,Key, Value)
+      }
     }
+    if (len(Needle) > 0) {
+       return SysctlHash[Needle]
+    }
+    return SysctlHash
+  }
 }

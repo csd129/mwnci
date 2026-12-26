@@ -1,219 +1,243 @@
 if (!INCLUDE["STRING"]) {
-    set(INCLUDE, "STRING", true)
+  set(INCLUDE, "STRING", true)
 
-    function ljust(Text="", Length=0, Spacer=" ") {
-        if (!checkfunctype("ljust", "string", Text, 1)) {exit(1)}
-        if (!checkfunctype("ljust", "integer", Length, 2)) {exit(1)}
-        if (!checkfunctype("ljust", "string", Spacer, 3)) {exit(1)}
-        if (len(Spacer) != 1) {
-            println("Error calling `ljust`: ERROR: fill character must be exactly one character long")
-            exit(1)
+  function ljust(Text="", Length=0, Spacer=" ") {
+    if (!checkfunctype("ljust", "string", Text, 1)) {exit(1)}
+    if (!checkfunctype("ljust", "integer", Length, 2)) {exit(1)}
+    if (!checkfunctype("ljust", "string", Spacer, 3)) {exit(1)}
+    if (len(Spacer) != 1) {
+      println("Error calling `ljust`: ERROR: fill character must be exactly one character long")
+      exit(1)
+    }
+    if (Length <= len(Text)) {return Text}
+    Repeat=repeat(Spacer, Length-len(Text))
+    return Text + Repeat
+  }
+
+  function rjust(Text="", Length=0, Spacer=" ") {
+    if (!checkfunctype("rjust", "string", Text, 1)) {exit(1)}
+    if (!checkfunctype("rjust", "integer", Length, 2)) {exit(1)}
+    if (!checkfunctype("rjust", "string", Spacer, 3)) {exit(1)}
+    if (len(Spacer) != 1) {
+      println("Error calling `rjust`: ERROR: fill character must be exactly one character long")
+      exit(1)
+    }
+    if (Length <= len(Text)) {return Text}
+    Repeat=repeat(Spacer, Length-len(Text))
+    return Repeat + Text
+  }
+
+  function center(Text="", Length=0, Spacer=" ") {
+    if (!checkfunctype("center", "string", Text, 1)) {exit(1)}
+    if (!checkfunctype("center", "integer", Length, 1)) {exit(1)}
+    if (!checkfunctype("center", "string", Spacer, 3)) {exit(1)}
+    if (len(Spacer) != 1) {
+      println("Error calling `center`: ERROR: fill character must be exactly one character long")
+      exit(1)
+    }
+    if (Length <= len(Text)) {return Text}
+    Beginning=int((Length-len(Text))/2)
+    End=Length-(len(Text)+Beginning)
+    Front=repeat(Spacer, Beginning)
+    Back=repeat(Spacer, End)
+    return Front + Text + Back
+  }
+
+  function title(Text="") {
+    if (!checkfunctype("title", "string", Text, 1)) {exit(1)}
+    if (len(Text) == 0) {return Text}
+    Text=tolower(Text)
+    First=Text[0]
+    First=toupper(First)
+    Text=set(Text, 0, First)
+    TLen=len(Text)-1
+    foreach Char in 1..TLen {
+      if (isalpha(Text[Char])) {
+        if (isspace(Text[Char-1])) {
+          Up=toupper(Text[Char])
+          Text=set(Text, Char, Up)
         }
-        if (Length <= len(Text)) {return Text}
-        Repeat=repeat(Spacer, Length-len(Text))
-        return Text + Repeat
+      }
     }
+    return Text
+  }
 
-    function rjust(Text="", Length=0, Spacer=" ") {
-        if (!checkfunctype("rjust", "string", Text, 1)) {exit(1)}
-        if (!checkfunctype("rjust", "integer", Length, 2)) {exit(1)}
-        if (!checkfunctype("rjust", "string", Spacer, 3)) {exit(1)}
-        if (len(Spacer) != 1) {
-            println("Error calling `rjust`: ERROR: fill character must be exactly one character long")
-            exit(1)
-        }
-        if (Length <= len(Text)) {return Text}
-        Repeat=repeat(Spacer, Length-len(Text))
-        return Repeat + Text
-    }
+  function isalpha(String="") {
+    if (!checkfunctype("isalpha", "string", String, 1)) {exit(1)}
+    return match("^[a-zA-Z]*$", String) ? true : false
+  }
 
-    function center(Text="", Length=0, Spacer=" ") {
-        if (!checkfunctype("center", "string", Text, 1)) {exit(1)}
-        if (!checkfunctype("center", "integer", Length, 1)) {exit(1)}
-        if (!checkfunctype("center", "string", Spacer, 3)) {exit(1)}
-        if (len(Spacer) != 1) {
-            println("Error calling `center`: ERROR: fill character must be exactly one character long")
-            exit(1)
-        }
-        if (Length <= len(Text)) {return Text}
-        Beginning=int((Length-len(Text))/2)
-        End=Length-(len(Text)+Beginning)
-        Front=repeat(Spacer, Beginning)
-        Back=repeat(Spacer, End)
-        return Front + Text + Back
-    }
+  function isalnum(String="") {
+    if (!checkfunctype("isalnum", "string", String, 1)) {exit(1)}
+    return match("^[a-zA-Z0-9]*$", String) ? true : false
+  }
 
-    function title(Text="") {
-        if (!checkfunctype("title", "string", Text, 1)) {exit(1)}
-        if (len(Text) == 0) {return Text}
-        Text=tolower(Text)
-        First=Text[0]
-        First=toupper(First)
-        Text=set(Text, 0, First)
-        TLen=len(Text)-1
-        foreach Char in 1..TLen {
-            if (isalpha(Text[Char])) {
-                if (isspace(Text[Char-1])) {
-                    Up=toupper(Text[Char])
-                    Text=set(Text, Char, Up)
-                }
-            }
-        }
-        return Text
-    }
+  function isnum(Number="") {
+    if (type(Number) == "integer" || type(Number) == "float") {return true}
+    Number=string(Number)
+    if (match("^[0-9]*$", Number)) {return true}
+    if ( Number ~= /^[+-]?(\d*[.])?\d+([eE][+-]?\d+)?$/ ) {return true}
+    return false
+  }
 
-    function isalpha(String="") {
-        if (!checkfunctype("isalpha", "string", String, 1)) {exit(1)}
-        return match("^[a-zA-Z]*$", String) ? true : false
-    }
+  function isdigit(Number) {
+    if (type(Number) == "integer") {return true}
+    Number=string(Number)
+    if (match("^[0-9]*$", Number)) {return true}
+    return false
+  }
 
-    function isalnum(String="") {
-        if (!checkfunctype("isalnum", "string", String, 1)) {exit(1)}
-        return match("^[a-zA-Z0-9]*$", String) ? true : false
-    }
+  function ishexdigit(String) {
+    if (!checkfunctype("ishexdigit", "string", String, 1)) {exit(1)}
+    return match("^[0-9A-Fa-f]*$", String) ? true : false
+  }
 
-    function isnum(Number="") {
-        if (type(Number) == "integer" || type(Number) == "float") {return true}
-        Number=string(Number)
-        if (match("^[0-9]*$", Number)) {return true}
-        if ( Number ~= /^[+-]?(\d*[.])?\d+([eE][+-]?\d+)?$/ ) {return true}
-        return false
-    }
+  function isoctdigit(String) {
+    if (!checkfunctype("isoctdigit", "string", String, 1)) {exit(1)}
+    return match("^[0-7]*$", String) ? true : false
+  }
 
-    function isdigit(Number) {
-        if (type(Number) == "integer") {return true}
-        Number=string(Number)
-        if (match("^[0-9]*$", Number)) {return true}
-        return false
+  function ispunct(String="") {
+    if (!checkfunctype("ispunct", "string", String, 1)) {exit(1)}
+    if (len(String) == 0) {return false}
+    if (len(String) > 1) {
+      println("Error calling `ispunct`: ERROR: TypeError: ispunct() expected argument to be a single character")
+      exit(1)
     }
+    Line="\"#$%&'()*+,-./:;<=>?@[]^_`{|}~"
+    foreach Chr in Line {
+      if (Chr == String) {return true}
+    }
+    return false
+  }
 
-    function ishexdigit(String) {
-        if (!checkfunctype("ishexdigit", "string", String, 1)) {exit(1)}
-        return match("^[0-9A-Fa-f]*$", String) ? true : false
-    }
+  function isspace(Text="") {
+    if (!checkfunctype("isspace", "string", Text, 1)) {exit(1)}
+    if (len(Text) == 0) {return false}
+    return (len(trim(Text)) == 0) ? true : false
+  }
 
-    function isoctdigit(String) {
-        if (!checkfunctype("isoctdigit", "string", String, 1)) {exit(1)}
-        return match("^[0-7]*$", String) ? true : false
-    }
+  function islower(Text="") {
+    if (!checkfunctype("islower", "string", Text, 1)) {exit(1)}
+    return (tolower(Text) == Text) ? true : false
+  }
 
-    function ispunct(String="") {
-        if (!checkfunctype("ispunct", "string", String, 1)) {exit(1)}
-        if (len(String) == 0) {return false}
-        if (len(String) > 1) {
-            println("Error calling `ispunct`: ERROR: TypeError: ispunct() expected argument to be a single character")
-            exit(1)
-        }
-        Line="\"#$%&'()*+,-./:;<=>?@[]^_`{|}~"
-        foreach Chr in Line {
-            if (Chr == String) {return true}
-        }
-        return false
-    }
+  function istitle(Text="") {
+    if (!checkfunctype("istitle", "string", Text, 1)) {exit(1)}
+    return (title(Text) == Text) ? true : false
+  }
 
-    function isspace(Text="") {
-        if (!checkfunctype("isspace", "string", Text, 1)) {exit(1)}
-        if (len(Text) == 0) {return false}
-        return (len(trim(Text)) == 0) ? true : false
-    }
+  function isupper(Text="") {
+    if (!checkfunctype("isupper", "string", Text, 1)) {exit(1)}
+    return (toupper(Text) == Text) ? true : false
+  }
 
-    function islower(Text="") {
-        if (!checkfunctype("islower", "string", Text, 1)) {exit(1)}
-        return (tolower(Text) == Text) ? true : false
+  function swapcase(Text="") {
+    if (!checkfunctype("swapcase", "string", Text, 1)) {exit(1)}
+    foreach i, n in Text {
+      New = (isupper(n)) ? tolower(n) : toupper(n)
+      Text=set(Text, i, New)
     }
+    return Text
+  }
 
-    function istitle(Text="") {
-        if (!checkfunctype("istitle", "string", Text, 1)) {exit(1)}
-        return (title(Text) == Text) ? true : false
+  function capitalize(Text="") {
+    if (!checkfunctype("capitalize", "string", Text, 1)) {exit(1)}
+    if (len(Text) >   0) {
+      Text=tolower(Text)
+      First=toupper(Text[0])
+      Text=set(Text, 0, First)
     }
+    return Text
+  }
 
-    function isupper(Text="") {
-        if (!checkfunctype("isupper", "string", Text, 1)) {exit(1)}
-        return (toupper(Text) == Text) ? true : false
+  function partition(Text="", Search="") {
+    if (!checkfunctype("partition", "string", Text, 1)) {exit(1)}
+    if (!checkfunctype("partition", "string", Search, 2)) {exit(1)}
+    Data=[Text, "", ""]
+    Position=index(Text, Search)
+    if (Position == -1) {
+      return Data
     }
+    if (Position == 0) {
+      First=""
+      Start=len(Search)+1
+      Length=len(Text) - Start
+      Second=substr(Text, Start-1, Length)
+    } else {
+      First=substr(Text, 0, Position)
+      Start=len(First + Search)
+      Length=len(Text) - Start
+      Second=substr(Text, Start, Length)
+    }
+    Data=[First, Search, Second]
+    return Data
+  }
 
-    function swapcase(Text="") {
-        if (!checkfunctype("swapcase", "string", Text, 1)) {exit(1)}
-        foreach i, n in Text {
-            New = (isupper(n)) ? tolower(n) : toupper(n)
-            Text=set(Text, i, New)
-        }
-        return Text
+  function rpartition(Text="", Search="") {
+    if (!checkfunctype("rpartition", "string", Text, 1)) {exit(1)}
+    if (!checkfunctype("rpartition", "string", Search, 2)) {exit(1)}
+    Data=["","",Text]
+    Position=rindex(Text, Search)
+    if (Position == -1) {
+      return Data
     }
+    if (Position == 0) {
+      First=""
+      Start=len(Search)+1
+      Length=len(Text) - Start
+      Second=substr(Text, Start-1, Length)
+    } else {
+      First=substr(Text, 0, Position)
+      Start=len(First + Search)
+      Length=len(Text) - Start
+      Second=substr(Text, Start, Length)
+    }
+    Data=[First, Search, Second]
+    return Data
+  }
 
-    function capitalize(Text="") {
-        if (!checkfunctype("capitalize", "string", Text, 1)) {exit(1)}
-        if (len(Text) >   0) {
-            Text=tolower(Text)
-            First=toupper(Text[0])
-            Text=set(Text, 0, First)
-        }
-        return Text
-    }
 
-    function partition(Text="", Search="") {
-        if (!checkfunctype("partition", "string", Text, 1)) {exit(1)}
-        if (!checkfunctype("partition", "string", Search, 2)) {exit(1)}
-        Data=[Text, "", ""]
-        Position=index(Text, Search)
-        if (Position == -1) {
-            return Data
-        }
-        if (Position == 0) {
-            First=""
-            Start=len(Search)+1
-            Length=len(Text) - Start
-            Second=substr(Text, Start-1, Length)
-        } else {
-            First=substr(Text, 0, Position)
-            Start=len(First + Search)
-            Length=len(Text) - Start
-            Second=substr(Text, Start, Length)
-        }
-        Data=[First, Search, Second]
-        return Data
+  function zfill(Text="", Len=0) {
+    Zeros=""
+    if (!checkfunctype("zfill", "string", Text, 1)) {exit(1)}
+    if (!checkfunctype("zfill", "integer", Len, 2)) {exit(1)}
+    StringLength=len(Text)
+    if (Len > StringLength) {
+      Zeros=repeat("0", Len-StringLength)
     }
-
-    function zfill(Text="", Len=0) {
-        Zeros=""
-        if (!checkfunctype("zfill", "string", Text, 1)) {exit(1)}
-        if (!checkfunctype("zfill", "integer", Len, 2)) {exit(1)}
-        StringLength=len(Text)
-        if (Len > StringLength) {
-            Zeros=repeat("0", Len-StringLength)
-        }
-        if (len(Text) == 0) {
-            Text=Zeros
-        } else {
-            First=Text[0]
-            if (First == "+" || First == "-") {
-                Text=trimprefix(Text, First)
-                Zeros=First + Zeros
-            }
-            Text=Zeros + Text
-        }
-        return Text
+    if (len(Text) == 0) {
+      Text=Zeros
+    } else {
+      First=Text[0]
+      if (First == "+" || First == "-") {
+        Text=trimprefix(Text, First)
+        Zeros=First + Zeros
+      }
+      Text=Zeros + Text
     }
+    return Text
+  }
 }
 
 if (INCLUDE["USEMETHODS"]) {
-    function string.ljust(length, spacer) {return ljust(self, length, spacer)}
-    function string.rjust(length, spacer) {return rjust(self, length, spacer)}
-    function string.center(length, spacer) {return center(self, length, spacer)}
-    function string.title() {return title(self)}
-    function string.isspace() {return isspace(self)}
-    function string.islower() {return islower(self)}
-    function string.isupper() {return isupper(self)}
-    function string.swapcase() {return swapcase(self)}
-    function string.partition(search) {return partition(self, search)}
-    function string.isalpha() {return isalpha(self)}
-    function string.isalnum() {return isalnum(self)}
-    function string.isnum() {return isnum(self)}
-    function string.isdigit() {return isdigit(self)}
-    function string.ishexdigit() {return ishexdigit(self)}
-    function string.isoctdigit() {return isoctdigit(self)}
-    function string.ispunct() {return ispunct(self) }
-    function string.capitalize() {return capitalize(self)}
-    function string.istitle() {return istitle(self)}
-    function string.zfill(Len) {return zfill(self, Len)}
+  function string.ljust(length, spacer) {return ljust(self, length, spacer)}
+  function string.rjust(length, spacer) {return rjust(self, length, spacer)}
+  function string.center(length, spacer) {return center(self, length, spacer)}
+  function string.title() {return title(self)}
+  function string.isspace() {return isspace(self)}
+  function string.islower() {return islower(self)}
+  function string.isupper() {return isupper(self)}
+  function string.swapcase() {return swapcase(self)}
+  function string.partition(search) {return partition(self, search)}
+  function string.isalpha() {return isalpha(self)}
+  function string.isalnum() {return isalnum(self)}
+  function string.isnum() {return isnum(self)}
+  function string.isdigit() {return isdigit(self)}
+  function string.ishexdigit() {return ishexdigit(self)}
+  function string.isoctdigit() {return isoctdigit(self)}
+  function string.ispunct() {return ispunct(self) }
+  function string.capitalize() {return capitalize(self)}
+  function string.istitle() {return istitle(self)}
+  function string.zfill(Len) {return zfill(self, Len)}
 }

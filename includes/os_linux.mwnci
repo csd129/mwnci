@@ -1,72 +1,72 @@
 if (!INCLUDE["OSLINUX"]) {
-    set(INCLUDE, "OSLINUX", true)
+  set(INCLUDE, "OSLINUX", true)
 
-    function free() {
-        Mem=memstat()
-        MemHash={"mem": {"buffcache": Mem["buffers"] / 1024, "available": Mem["available"] / 1024, "total": Mem["total"] / 1024, "used": Mem["used"] / 1024, "free": Mem["free"] / 1024}}
-        SwapHash={"free": Mem["swapfree"] / 1024, "total": Mem["swaptotal"] / 1024, "used": (Mem["swaptotal"] - Mem["swapfree"]) / 1024}
-        set(MemHash, "swap", SwapHash)
-        return MemHash
+  function free() {
+    Mem=memstat()
+    MemHash={"mem": {"buffcache": Mem["buffers"] / 1024, "available": Mem["available"] / 1024, "total": Mem["total"] / 1024, "used": Mem["used"] / 1024, "free": Mem["free"] / 1024}}
+    SwapHash={"free": Mem["swapfree"] / 1024, "total": Mem["swaptotal"] / 1024, "used": (Mem["swaptotal"] - Mem["swapfree"]) / 1024}
+    set(MemHash, "swap", SwapHash)
+    return MemHash
+  }
+
+  function datetoepoch(Date="", Format="") {
+    if (!checkfunctype("datetoepoch", "string", Date)) {exit(1)}
+    if (Date == "") {
+      return time()
+    } else {
+      Cmd="date +%s -d \"" + Date + "\""
     }
+    Result=system(Cmd)
+    Secs=int(trim(Result))
+    return Secs
+  }
 
-    function datetoepoch(Date="", Format="") {
-        if (!checkfunctype("datetoepoch", "string", Date)) {exit(1)}
-        if (Date == "") {
-            return time()
+  function vmstat() {
+  	DataHash={}
+  	Data=shift(split(trim(system("vmstat")), "\n"),2)
+  	Info=fields(Data[0])
+  	ProcHash={"Run": int(Info[0]), "Block": int(Info[1])}
+  	MemHash={"Swap": int(Info[2]), "Free": int(Info[3]), "Buff": int(Info[4]), "Cache": int(Info[5])}
+  	SwapHash={"SwapIn": int(Info[6]), "SwapTo": int(Info[7])}
+  	IOHash={"BlockIn": int(Info[8]), "BlockOut": int(Info[9])}
+  	SysHash={"Inter": int(Info[10]), "Contxt": int(Info[11])}
+  	CpuHash={"User": int(Info[12]), "Sys": int(Info[13]), "Idle": int(Info[14]), "Wait": int(Info[15]), "Steal": int(Info[16])}
+    if (len(Info) == 18) {
+      set(CpuHash, "Guest", int(Info[17]))
+    }
+    DataHash={"Procs": ProcHash, "Memory": MemHash, "Swap": SwapHash, "IO": IOHash, "System": SysHash, "CPU": CpuHash}
+    return DataHash
+  }
+
+  function sysctl(Needle="") {
+    if (len(Needle) > 0) {
+      CMD="sysctl " + Needle
+    } else {
+      CMD="sysctl -a"
+    }
+    CMD=CMD + " 2>/dev/null; exit 0"
+    Data=split(trim(system(CMD)), "\n")
+    SysctlHash={}
+    foreach Line in Data {
+      SLine=cut(Line, " = ")
+      Key=SLine[0]
+      Value=trim(SLine[1])
+      if (len(Value) > 0) {
+        if (isnum(Value)) {
+          if (len(Value) < 20) {
+            Value=int(Value)
+          }
         } else {
-            Cmd="date +%s -d \"" + Date + "\""
+          if (contains(Value, "\t")) {
+            Value=int(fields(Value))
+          }
         }
-        Result=system(Cmd)
-        Secs=int(trim(Result))
-        return Secs
+      }
+      set(SysctlHash,Key, Value)
     }
-
-    function vmstat() {
-    	DataHash={}
-    	Data=shift(split(trim(system("vmstat")), "\n"),2)
-    	Info=fields(Data[0])
-    	ProcHash={"Run": int(Info[0]), "Block": int(Info[1])}
-    	MemHash={"Swap": int(Info[2]), "Free": int(Info[3]), "Buff": int(Info[4]), "Cache": int(Info[5])}
-    	SwapHash={"SwapIn": int(Info[6]), "SwapTo": int(Info[7])}
-    	IOHash={"BlockIn": int(Info[8]), "BlockOut": int(Info[9])}
-    	SysHash={"Inter": int(Info[10]), "Contxt": int(Info[11])}
-    	CpuHash={"User": int(Info[12]), "Sys": int(Info[13]), "Idle": int(Info[14]), "Wait": int(Info[15]), "Steal": int(Info[16])}
-        if (len(Info) == 18) {
-            set(CpuHash, "Guest", int(Info[17]))
-        }
-        DataHash={"Procs": ProcHash, "Memory": MemHash, "Swap": SwapHash, "IO": IOHash, "System": SysHash, "CPU": CpuHash}
-        return DataHash
+    if (len(Needle) > 0) {
+      return SysctlHash[Needle]
     }
-
-    function sysctl(Needle="") {
-        if (len(Needle) > 0) {
-            CMD="sysctl " + Needle
-        } else {
-            CMD="sysctl -a"
-        }
-        CMD=CMD + " 2>/dev/null; exit 0"
-        Data=split(trim(system(CMD)), "\n")
-        SysctlHash={}
-        foreach Line in Data {
-            SLine=cut(Line, " = ")
-            Key=SLine[0]
-            Value=trim(SLine[1])
-            if (len(Value) > 0) {
-                if (isnum(Value)) {
-                    if (len(Value) < 20) {
-                        Value=int(Value)
-                    }
-                } else {
-                    if (contains(Value, "\t")) {
-                        Value=int(fields(Value))
-                    }
-                }
-            }
-            set(SysctlHash,Key, Value)
-        }
-        if (len(Needle) > 0) {
-            return SysctlHash[Needle]
-        }
-        return SysctlHash
-    }
+    return SysctlHash
+  }
 }

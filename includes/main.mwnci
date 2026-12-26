@@ -1,365 +1,366 @@
 /*
  Define some handy constants
 */
-    const OS=getos()
-    const ARCH=arch()
-    const ARGV=args()
-    const ARGC=len(ARGV)
-    const PID=getpid()
-    const NULL=null     // for those that like a good solid null
-    const PROGNAME = (ARGC > 0) ? basename(ARGV[0]) : ""
+const OS=getos()
+const ARCH=arch()
+const ARGV=args()
+const ARGC=len(ARGV)
+const PID=getpid()
+const NULL=null   // for those that like a good solid null
+const PROGNAME = (ARGC > 0) ? basename(ARGV[0]) : ""
 
 /*
  Rather than opening these by name/path we have magic-strings which
  are recognized by our "open" primitive.
 */
-    const STDIN= open("!STDIN!")
-    const STDOUT=open("!STDOUT!")
-    const STDERR=open("!STDERR!")
+const STDIN= open("!STDIN!")
+const STDOUT=open("!STDOUT!")
+const STDERR=open("!STDERR!")
 
 /*
-Update PATH to make sure /sbin * /usr/sbin are available for commands users
-can run.
+ Update PATH to make sure /sbin * /usr/sbin are available for commands users
+ can run.
 */
-    Path=env()["PATH"]
-    Path="/sbin:/usr/sbin:" + Path
-    setenv("PATH", Path)
+Path=env()["PATH"]
+Path="/sbin:/usr/sbin:" + Path
+setenv("PATH", Path)
 
 
 if (!INCLUDE["MAIN"]) {
-    set(INCLUDE, "MAIN", true)
+  set(INCLUDE, "MAIN", true)
 
-    include(
-        "file",
-        "os",
-        "ps",
-        "string",
-        "methods"
-    )
+  include(
+    "file",
+    "os",
+    "ps",
+    "string",
+    "methods"
+  )
 
 //
 // Argument checker for all functions
 //
-    function checkfunctype(Func, Expected, Received, Argnum=1) {
-        ReceivedType=type(Received)
+  function checkfunctype(Func, Expected, Received, Argnum=1) {
+    ReceivedType=type(Received)
 
-        switch (Expected) {
-            case "number" {
-                if (ReceivedType != "integer" && ReceivedType != "float") {
-                    println("Error calling `",Func,"`: ERROR: TypeError: ", Func, "() expected argument #", Argnum, " to be `INTEGER` or `FLOAT`, got `", toupper(ReceivedType), "`")
-                    return false
-                }
-            }
-            case "iterable" {
-                if (ReceivedType != "string" && ReceivedType != "array") {
-                    println("Error calling `",Func,"`: ERROR: TypeError: ", Func, "() expected argument #", Argnum, " to be `STRING` or `ARRAY`, got `", toupper(ReceivedType), "`")
-                    return false
-                }
-            }
-            case "collection" {
-                if (ReceivedType != "hash" && ReceivedType != "array") {
-                    println("Error calling `",Func,"`: ERROR: TypeError: ", Func, "() expected argument #", Argnum, " to be `HASH` or `ARRAY`, got `", toupper(ReceivedType), "`")
-                    return false
-                }
-            }
-            default {
-                if (ReceivedType != Expected) {
-                    println("Error calling `",Func,"`: ERROR: TypeError: ", Func, "() expected argument #", Argnum, " to be `", toupper(Expected), "` got `", toupper(ReceivedType), "`")
-                    return false
-                }
-            }
+    switch (Expected) {
+      case "number" {
+        if (ReceivedType != "integer" && ReceivedType != "float") {
+          println("Error calling `",Func,"`: ERROR: TypeError: ", Func, "() expected argument #", Argnum, " to be `INTEGER` or `FLOAT`, got `", toupper(ReceivedType), "`")
+          return false
         }
-        return true
-    }
-
-    function uptime() {
-        switch (OS) {
-            case /freebsd/ , /darwin/ {
-                Boot=sysctl("kern.boottime")[0]["sec"]
-                Seconds=time() - Boot
-            }
-            case "openbsd" {
-                Date=sysctl("kern.boottime")
-                Date=datetoepoch(Date, "%a %b %e %T %Y")
-                Seconds=time() - Date
-            }
-            case "linux" {
-                Seconds=int(fields(trim(cat("/proc/uptime")))[0])
-            }
+      }
+      case "iterable" {
+        if (ReceivedType != "string" && ReceivedType != "array") {
+          println("Error calling `",Func,"`: ERROR: TypeError: ", Func, "() expected argument #", Argnum, " to be `STRING` or `ARRAY`, got `", toupper(ReceivedType), "`")
+          return false
         }
-        return sec2time(Seconds)
+      }
+      case "collection" {
+        if (ReceivedType != "hash" && ReceivedType != "array") {
+          println("Error calling `",Func,"`: ERROR: TypeError: ", Func, "() expected argument #", Argnum, " to be `HASH` or `ARRAY`, got `", toupper(ReceivedType), "`")
+          return false
+        }
+      }
+      default {
+        if (ReceivedType != Expected) {
+          println("Error calling `",Func,"`: ERROR: TypeError: ", Func, "() expected argument #", Argnum, " to be `", toupper(Expected), "` got `", toupper(ReceivedType), "`")
+          return false
+        }
+      }
     }
+    return true
+  }
 
-    function getenv(EnvVar="") {
-        return env()[EnvVar]
+  function uptime() {
+    switch (OS) {
+      case /freebsd/ , /darwin/ {
+        Boot=sysctl("kern.boottime")[0]["sec"]
+        Seconds=time() - Boot
+      }
+      case "openbsd" {
+        Date=sysctl("kern.boottime")
+        Date=datetoepoch(Date, "%a %b %e %T %Y")
+        Seconds=time() - Date
+      }
+      case "linux" {
+        Seconds=int(fields(trim(cat("/proc/uptime")))[0])
+      }
     }
+    return sec2time(Seconds)
+  }
 
-    function hex2dec(Hex="") {
-        if (!checkfunctype("hex2dec", "string", Hex, 1)) {exit(1)}
-        Val=Hex
-        Hex=trimprefix(tolower(Hex), "0x")
-        if (ishexdigit(Hex)) {return eval("0x" + Hex)}
-        println("Error calling `hex2dec`: ERROR: TypeError: hex2dec() expected argument #1 to be a hexadecial string, got ", Val)
-        return false
-    }
+  function getenv(EnvVar="") {
+    return env()[EnvVar]
+  }
+
+  function hex2dec(Hex="") {
+    if (!checkfunctype("hex2dec", "string", Hex, 1)) {exit(1)}
+    Val=Hex
+    Hex=trimprefix(tolower(Hex), "0x")
+    if (ishexdigit(Hex)) {return eval("0x" + Hex)}
+    println("Error calling `hex2dec`: ERROR: TypeError: hex2dec() expected argument #1 to be a hexadecial string, got ", Val)
+    return false
+  }
 
 // Rest() moved to here because buitlin shift() has replaced it
-    function rest(Array) {
-        if (!checkfunctype("rest", "array", Array, 1)) {exit(1)}
-        return shift(Array)
-    }
+  function rest(Array) {
+    if (!checkfunctype("rest", "array", Array, 1)) {exit(1)}
+    return shift(Array)
+  }
 
 // Binary to Decimal
-    function bin2dec(BinaryNumber=null) {
-        if (BinaryNumber == null) {return false}
-        Val=BinaryNumber
-        BinaryNumber=trimprefix(tolower(string(BinaryNumber)), "0b")
-	if (!match("^[0-1]{1,}$", BinaryNumber)) {
-            println("Error calling `bin2dec`: ERROR: TypeError: bin2dec() expected argument #1 to be BINARY, got ", Val)
-            return false
-        }
-        return eval("0b" + BinaryNumber)
+  function bin2dec(BinaryNumber=null) {
+    if (BinaryNumber == null) {return false}
+    Val=BinaryNumber
+    BinaryNumber=trimprefix(tolower(string(BinaryNumber)), "0b")
+    if (!match("^[0-1]{1,}$", BinaryNumber)) {
+      println("Error calling `bin2dec`: ERROR: TypeError: bin2dec() expected argument #1 to be BINARY, got ", Val)
+      return false
     }
+    return eval("0b" + BinaryNumber)
+  }
 
-    function getblock(StartBlock, EndBlock, ArrayName) {
-        if (!checkfunctype("getblock", "string", StartBlock, 1)) {exit(1)}
-        if (!checkfunctype("getblock", "string", EndBlock, 2)) {exit(1)}
-        if (!checkfunctype("getblock", "array", ArrayName, 3)) {exit(1)}
-        FoundLine=[]
-        InBlock=false
-        foreach Line in ArrayName {
-            if (match(StartBlock, Line)) {
-                InBlock=true
-            } else {
-                if (match(EndBlock, Line)) {
-                    push(FoundLine, Line)
-                    InBlock=false
-                }
-            }
-            if (InBlock) {
-                push(FoundLine, Line)
-            }
+  function getblock(StartBlock, EndBlock, ArrayName) {
+    if (!checkfunctype("getblock", "string", StartBlock, 1)) {exit(1)}
+    if (!checkfunctype("getblock", "string", EndBlock, 2)) {exit(1)}
+    if (!checkfunctype("getblock", "array", ArrayName, 3)) {exit(1)}
+    FoundLine=[]
+    InBlock=false
+    foreach Line in ArrayName {
+      if (match(StartBlock, Line)) {
+        InBlock=true
+      } else {
+        if (match(EndBlock, Line)) {
+          push(FoundLine, Line)
+          InBlock=false
         }
-        return FoundLine
+      }
+      if (InBlock) {
+        push(FoundLine, Line)
+      }
     }
+    return FoundLine
+  }
 
-    function getfileblock(StartBlock, EndBlock, FileName) {
-        if (!checkfunctype("getfileblock", "string", StartBlock, 1)) {exit(1)}
-        if (!checkfunctype("getfileblock", "string", EndBlock, 2)) {exit(1)}
-        if (!checkfunctype("getfileblock", "string", FileName, 3)) {exit(1)}
-        if (!file(FileName)) {
-            println("Can't open ", FileName)
-            return false
-        }
-        FileOutput=split(cat(FileName), "\n")
-        getblock(StartBlock, EndBlock, FileOutput)
+  function getfileblock(StartBlock, EndBlock, FileName) {
+    if (!checkfunctype("getfileblock", "string", StartBlock, 1)) {exit(1)}
+    if (!checkfunctype("getfileblock", "string", EndBlock, 2)) {exit(1)}
+    if (!checkfunctype("getfileblock", "string", FileName, 3)) {exit(1)}
+    if (!file(FileName)) {
+      println("Can't open ", FileName)
+      return false
     }
+    FileOutput=split(cat(FileName), "\n")
+    getblock(StartBlock, EndBlock, FileOutput)
+  }
 
-    function head(Data, Lines=0) {
-        if (!checkfunctype("head", "iterable", Data, 1)) {exit(1)}
-        if (!checkfunctype("head", "integer", Lines, 2)) {exit(1)}
-        IsString=false
-        if (type(Data) == "string") {
-            Data=split(Data, "\n")
-            IsString=true
-        }
-        if (Lines < 1) {Lines = 10}
-        Length=len(Data)
-        if (Lines >= Length) {
-            if (IsString) {
-                return(join(Data, "\n"))
-            }
-            return Data
-        }
-        Lines--
-        HeadData=slice(copy(Data), 0, Lines)
-        if (IsString) {
-            return(join(HeadData, "\n"))
-        }
-        return HeadData
+  function head(Data, Lines=0) {
+    if (!checkfunctype("head", "iterable", Data, 1)) {exit(1)}
+    if (!checkfunctype("head", "integer", Lines, 2)) {exit(1)}
+    IsString=false
+    if (type(Data) == "string") {
+      Data=split(Data, "\n")
+      IsString=true
     }
-
-    function interpol(DataHash={}, Text="") {
-        if (!checkfunctype("interpol", "hash", DataHash, 1)) {exit(1)}
-        if (!checkfunctype("interpol", "string", Text, 2)) {exit(1)}
-        foreach Key in keys(DataHash) {
-            TokenString="${"+Key+"}"
-            Text=replaceall(Text, TokenString, string(DataHash[Key]))
-        }
-        return Text
+    if (Lines < 1) {Lines = 10}
+    Length=len(Data)
+    if (Lines >= Length) {
+      if (IsString) {
+        return(join(Data, "\n"))
+      }
+      return Data
     }
-
-    function intersect(AA, AB) {
-        if (!checkfunctype("intersect", "array", AA, 1)) {exit(1)}
-        if (!checkfunctype("intersect", "array", AB, 2)) {exit(1)}
-        IntersectArray=[]
-        AA=sorted(uniq(AA))
-        AB=sorted(uniq(AB))
-        if (len(AA) < len(AB)) {
-            Small=AA
-            Large=AB
-        } else {
-            Small=AB
-            Large=AA
-        }
-        foreach Value in Small {
-            if (bsearch(Large, Value) > -1) {
-                push(IntersectArray, Value)
-            }
-        }
-        return(IntersectArray)
+    Lines--
+    HeadData=slice(copy(Data), 0, Lines)
+    if (IsString) {
+      return(join(HeadData, "\n"))
     }
+    return HeadData
+  }
 
-    function isrsorted(SortedArray) {
-        if (!checkfunctype("isrsorted", "array", SortedArray, 1)) {exit(1)}
-        return issorted(reverse(copy(SortedArray)))
+  function interpol(DataHash={}, Text="") {
+    if (!checkfunctype("interpol", "hash", DataHash, 1)) {exit(1)}
+    if (!checkfunctype("interpol", "string", Text, 2)) {exit(1)}
+    foreach Key in keys(DataHash) {
+      TokenString="${"+Key+"}"
+      Text=replaceall(Text, TokenString, string(DataHash[Key]))
     }
+    return Text
+  }
 
-    function lines(data) {
-        if (type(data) == "string") {
-            return len(split(data, "\n"))
-        }
-        if (type(data) == "array") {
-            return len(data)
-        }
-        println("Error calling `lines`: ERROR: TypeError lines() expected argument #1 to be `STRING` or `ARRAY`, got `", toupper(type(data)), "`")
-        exit(1)
+  function intersect(AA, AB) {
+    if (!checkfunctype("intersect", "array", AA, 1)) {exit(1)}
+    if (!checkfunctype("intersect", "array", AB, 2)) {exit(1)}
+    IntersectArray=[]
+    AA=sorted(uniq(AA))
+    AB=sorted(uniq(AB))
+    if (len(AA) < len(AB)) {
+      Small=AA
+      Large=AB
+    } else {
+      Small=AB
+      Large=AA
     }
-
-    function map(Iterable,Func) {
-       Result = []
-       foreach Item in Iterable {
-          push(Result,Func(Item))
-       }
-       return Result
+    foreach Value in Small {
+      if (bsearch(Large, Value) > -1) {
+        push(IntersectArray, Value)
+      }
     }
+    return(IntersectArray)
+  }
 
-    function max(MyArray=[]) {
-        if (!checkfunctype("max", "array", MyArray, 1)) {exit(1)}
-        ArrayLen=len(MyArray)
-        return (ArrayLen == 0) ? 0 : sorted(MyArray)[ArrayLen -1]
+  function isrsorted(SortedArray) {
+    if (!checkfunctype("isrsorted", "array", SortedArray, 1)) {exit(1)}
+    return issorted(reversed(SortedArray))
+  }
+
+  function lines(data) {
+    if (type(data) == "string") {
+      return len(split(data, "\n"))
     }
-
-    function min(MyArray=[]) {
-        if (!checkfunctype("min", "array", MyArray, 1)) {exit(1)}
-        return (len(MyArray) == 0) ? 0 : sorted(MyArray)[0]
+    if (type(data) == "array") {
+      return len(data)
     }
+    println("Error calling `lines`: ERROR: TypeError lines() expected argument #1 to be `STRING` or `ARRAY`, got `", toupper(type(data)), "`")
+    exit(1)
+  }
 
-    function rotl(Array, Amount=0) {
-        if (!checkfunctype("rotl", "iterable", Array, 1)) {exit(1)}
-        if (!checkfunctype("rotl", "integer", Amount, 2)) {exit(1)}
-        if (Amount < 1) {Amount=1}
-        VarType=type(Array)
-        Valid=false
-        isString=false
-        if (VarType == "string") {
-            Array=split(Array, "")
-            isString=true
-            Valid=true
-        }
-        if (VarType == "array") {
-            Valid=true
-        }
-        if (!Valid) {
-            println("Error calling `rotl`: ERROR: argument to rotl() not supported, expected STRING or ARRAY, got ", toupper(type(Array)))
-            exit(1)
-        }
-        foreach n in 1..Amount {
-            ToMove=Array[0]
-            delete(Array,0)
-            push(Array, ToMove)
-        }
-        if (isString) {
-            Array=join(Array, "")
-        }
-        return Array
+  function map(Iterable,Func) {
+     Result = []
+     foreach Item in Iterable {
+      push(Result,Func(Item))
+     }
+     return Result
+  }
+
+  function max(MyArray=[]) {
+    if (!checkfunctype("max", "array", MyArray, 1)) {exit(1)}
+    ArrayLen=len(MyArray)
+    return (ArrayLen == 0) ? 0 : sorted(MyArray)[ArrayLen -1]
+  }
+
+  function min(MyArray=[]) {
+    if (!checkfunctype("min", "array", MyArray, 1)) {exit(1)}
+    return (len(MyArray) == 0) ? 0 : sorted(MyArray)[0]
+  }
+
+  function rotl(Array, Amount=0) {
+    if (!checkfunctype("rotl", "iterable", Array, 1)) {exit(1)}
+    if (!checkfunctype("rotl", "integer", Amount, 2)) {exit(1)}
+    if (Amount < 1) {Amount=1}
+    VarType=type(Array)
+    Valid=false
+    isString=false
+    if (VarType == "string") {
+      Array=split(Array, "")
+      isString=true
+      Valid=true
     }
-
-    function rotr(Array, Amount=0) {
-        if (!checkfunctype("rotr", "iterable", Array, 1)) {exit(1)}
-        if (!checkfunctype("rotr", "integer", Amount, 2)) {exit(1)}
-        if (Amount < 1) {Amount=1}
-        VarType=type(Array)
-        Valid=false
-        isString=false
-        if (VarType == "string") {
-            Array=split(Array, "")
-            isString=true
-            Valid=true
-        }
-        if (VarType == "array") {
-            Valid=true
-        }
-        if (!Valid) {
-            println("Error calling `rotr`: ERROR: argument to rotr() not supported, expected STRING or ARRAY, got ", toupper(type(Array)))
-            exit(1)
-        }
-        foreach n in 1..Amount {
-            ToMove=pop(Array)
-            Array=insert(Array, 0, ToMove)
-        }
-        if (isString) {
-            Array=join(Array, "")
-        }
-        return Array
+    if (VarType == "array") {
+      Valid=true
     }
-
-    function rsort(Array) {
-        if (!checkfunctype("rsort", "array", Array, 1)) {exit(1)}
-        return reverse(sort(Array))
+    if (!Valid) {
+      println("Error calling `rotl`: ERROR: argument to rotl() not supported, expected STRING or ARRAY, got ", toupper(type(Array)))
+      exit(1)
     }
-
-    function tail(data, Lines=0) {
-        if (!checkfunctype("tail", "iterable", data, 1)) {exit(1)}
-        if (!checkfunctype("tail", "integer", Lines, 2)) {exit(1)}
-        IsString=false
-        if (type(data) == "string") {
-            data=trimsuffix(data, "\n")
-            data=split(data, "\n")
-    	    IsString=true
-        }
-        if (Lines < 1) {Lines = 10}
-        l=len(data)
-        if (Lines >= l) {
-            if (IsString) {
-                return(join(data, "\n"))
-            }
-            return data
-        }
-        End=l-1
-        Start=l-Lines
-        tdata=slice(copy(data), Start, End)
-        if (IsString) {
-            return(join(tdata, "\n"))
-        }
-        return tdata
+    foreach n in 1..Amount {
+      ToMove=Array[0]
+      delete(Array,0)
+      push(Array, ToMove)
     }
-
-    function usort(MyArray) {
-        return sort(uniq(MyArray))
+    if (isString) {
+      Array=join(Array, "")
     }
+    return Array
+  }
 
-    function lookupcname(Search="") {return nslookup(Search, "cname")}
-    function lookuphost(Search="") {return nslookup(Search, "host")}
-    function lookupip(Search="") {return nslookup(Search, "ip")}
-    function lookuptxt(Search="") {return nslookup(Search, "txt")}
-    function lookupptr(Search="") {return nslookup(Search, "ptr")}
-    function lookupns(Search="") {return nslookup(Search, "ns")}
-    function lookupmx(Search="") {return nslookup(Search, "mx")}
-
-    function permsym(BPerms="") {
-        DefPerms=["-", "-", "-"]
-        if (BPerms[0] == "1") {DefPerms=set(DefPerms, 0, "r")}
-        if (BPerms[1] == "1") {DefPerms=set(DefPerms, 1, "w")}
-        if (BPerms[2] == "1") {DefPerms=set(DefPerms, 2, "x")}
-        return join(DefPerms, "")
+  function rotr(Array, Amount=0) {
+    if (!checkfunctype("rotr", "iterable", Array, 1)) {exit(1)}
+    if (!checkfunctype("rotr", "integer", Amount, 2)) {exit(1)}
+    if (Amount < 1) {Amount=1}
+    VarType=type(Array)
+    Valid=false
+    isString=false
+    if (VarType == "string") {
+      Array=split(Array, "")
+      isString=true
+      Valid=true
     }
+    if (VarType == "array") {
+      Valid=true
+    }
+    if (!Valid) {
+      println("Error calling `rotr`: ERROR: argument to rotr() not supported, expected STRING or ARRAY, got ", toupper(type(Array)))
+      exit(1)
+    }
+    foreach n in 1..Amount {
+      ToMove=pop(Array)
+      Array=insert(Array, 0, ToMove)
+    }
+    if (isString) {
+      Array=join(Array, "")
+    }
+    return Array
+  }
 
-    function oct2sym(Perms="") {
+  function rsort(Array) {
+    if (!checkfunctype("rsort", "array", Array, 1)) {exit(1)}
+    return reverse(sort(Array))
+  }
+
+  function tail(data, Lines=0) {
+    if (!checkfunctype("tail", "iterable", data, 1)) {exit(1)}
+    if (!checkfunctype("tail", "integer", Lines, 2)) {exit(1)}
+    IsString=false
+    if (type(data) == "string") {
+      data=trimsuffix(data, "\n")
+      data=split(data, "\n")
+      IsString=true
+    }
+    if (Lines < 1) {Lines = 10}
+    l=len(data)
+    if (Lines >= l) {
+      if (IsString) {
+        return(join(data, "\n"))
+      }
+      return data
+    }
+    End=l-1
+    Start=l-Lines
+    tdata=slice(copy(data), Start, End)
+    if (IsString) {
+      return(join(tdata, "\n"))
+    }
+    return tdata
+  }
+
+  function usort(MyArray) {
+    return sort(uniq(MyArray))
+  }
+
+  function lookupcname(Search="") {return nslookup(Search, "cname")}
+  function lookuphost(Search="") {return nslookup(Search, "host")}
+  function lookupip(Search="") {return nslookup(Search, "ip")}
+  function lookuptxt(Search="") {return nslookup(Search, "txt")}
+  function lookupptr(Search="") {return nslookup(Search, "ptr")}
+  function lookupns(Search="") {return nslookup(Search, "ns")}
+  function lookupmx(Search="") {return nslookup(Search, "mx")}
+
+  function permsym(BPerms="") {
+    DefPerms="rwx"
+    if (len(BPerms) == 3) {
+      foreach n in 0..2 {
+        if (BPerms[n] == "0") {DefPerms=set(DefPerms, 0, "-")}
+      }
+    }
+    return DefPerms
+  }
+
+  function oct2sym(Perms="") {
         Binary=trimprefix(oct2bin(Perms), "0b")
-        while (len(Binary) < 12) {
-            Binary="0" + Binary
-        }
+        Binary=rjust(Binary,12,"0")
+
         Spec=substr(Binary,0,3)
         User=substr(Binary,3,3)
         Group=substr(Binary,6,3)
@@ -369,353 +370,363 @@ if (!INCLUDE["MAIN"]) {
         SymGroup=permsym(Group)
         SymOther=permsym(Other)
 
-        FullPerms=split(SymUser + SymGroup + SymOther, "")
-        BSpec=split(Spec, "")
+        FullPerms=SymUser + SymGroup + SymOther
+        BSpec=Spec
 
 // Sticky
         if (BSpec[2] == "1") {
-            if (FullPerms[8] != "x") {
-                set(FullPerms, 8, "T")
-            } else {
-                set(FullPerms, 8, "t")
-            }
+            Sticky= (FullPerms[8] != "x") ? "T" : "t"
+            FullPerms=set(FullPerms, 8, Sticky)
         }
 
 // Setgid
         if (BSpec[1] == "1") {
-            if (FullPerms[5] != "x") {
-                set(FullPerms, 5, "S")
-            } else {
-                set(FullPerms, 5, "s")
-            }
+            Setgid=(FullPerms[5] != "x") ? "S" : "s"
+            FullPerms=set(FullPerms, 5, Setgid)
         }
 
 // Setuid
         if (BSpec[0] == "1") {
-            if (FullPerms[2] != "x") {
-                set(FullPerms, 2, "S")
-            } else {
-                set(FullPerms, 2, "s")
-            }
+             Setuid=(FullPerms[2] != "x") ? "S" : "s"
+             FullPerms=set(FullPerms, 2, Setuid)
         }
-        FullPerms=join(FullPerms, "")
         return FullPerms
-    }
+  }
 
-    function rsortips(IPArray=[]) {
-        if (!checkfunctype("rsortips", "array", IPArray, 1)) {exit(1)}
-        if (len(IPArray) <= 1) {return IPArray}
-        return reverse(sortips(IPArray))
-    }
+  function rsortips(IPArray=[]) {
+    if (!checkfunctype("rsortips", "array", IPArray, 1)) {exit(1)}
+    if (len(IPArray) <= 1) {return IPArray}
+    return reverse(sortips(IPArray))
+  }
 
-    function oct2bin(o_number) {
-        return bin(oct2dec(o_number))
-    }
+  function oct2bin(o_number) {
+    return bin(oct2dec(o_number))
+  }
 
-    function oct2dec(OctNumber) {
-        Number=reverse(string(OctNumber))
-        Counter=0
-        foreach i, x in Number {
-            Counter += int(x) * (8 ** i)
-        }
-        return Counter
+  function oct2dec(OctNumber) {
+    Number=reverse(string(OctNumber))
+    Counter=0
+    foreach i, x in Number {
+      Counter += int(x) * (8 ** i)
     }
+    return Counter
+  }
 
-    function enumerate(MyArray=[], Counter=0) {
-        if (!checkfunctype("enumerate", "array", MyArray, 1)) {exit(1)}
-        if (!checkfunctype("enumerate", "integer", Counter, 2)) {exit(1)}
-        Length=len(MyArray)
-        if (Length == 0) {return MyArray}
-        Length += Counter
-        CountArray=Counter..Length
-        return zip(CountArray, MyArray)
+  function enumerate(MyArray=[], Counter=0) {
+    if (!checkfunctype("enumerate", "array", MyArray, 1)) {exit(1)}
+    if (!checkfunctype("enumerate", "integer", Counter, 2)) {exit(1)}
+    Length=len(MyArray)
+    if (Length == 0) {return MyArray}
+    Length += Counter
+    CountArray=Counter..Length
+    return zip(CountArray, MyArray)
+  }
+
+  function rindex(Haystack, Needle) {
+    Pos=-1
+    switch (type(Haystack)) {
+      case "array" {
+        HayLen=len(Haystack)-1
+        Pos=index(reversed(Haystack), Needle)
+        if (Pos != -1) {
+          Pos=HayLen-Pos
+        }
+      }
+      case "string" {
+        HayLen=len(Haystack)
+        Nsearch=reverse(Needle)
+        Nstack=reverse(Haystack)
+        Pos=index(Nstack, Nsearch)
+        if (Pos != -1) {
+          Pos=HayLen - len(Nsearch) - Pos
+        }
+      }
+      default {
+        println("Error calling `rindex`: ERROR: TypeError: rindex() expected argument #1 to be `STRING` or `ARRAY`, got `", toupper(type(Haystack)), "`")
+        exit(1)
+      }
     }
+    return Pos
+  }
 
-    function rindex(Haystack, Needle) {
-        Pos=-1
-        switch (type(Haystack)) {
-            case "array" {
-                HayLen=len(Haystack)-1
-                Haystack=reverse(Haystack)
-                Pos=index(Haystack, Needle)
-                if (Pos != -1) {
-                    Pos=HayLen-Pos
-                }
-            }
-            case "string" {
-                HayLen=len(Haystack)
-                Nsearch=reverse(Needle)
-                Nstack=reverse(Haystack)
-                Pos=index(Nstack, Nsearch)
-                if (Pos != -1) {
-                    Pos=HayLen - len(Nsearch) - Pos
-                }
-            }
-            default {
-                println("Error calling `rindex`: ERROR: TypeError: rindex() expected argument #1 to be `STRING` or `ARRAY`, got `", toupper(type(Haystack)), "`")
-                exit(1)
-            }
-        }
-        return Pos
+  function sortips(MyArray=[]) {
+    if (!checkfunctype("sortips", "array", MyArray, 1)) {exit(1)}
+    MyArray=sort(iptoint(MyArray))
+    return inttoip(MyArray)
+  }
+
+  //
+  // Character class definitions for tr()
+  //
+  function cclass(String="") {
+    if (!checkfunctype("cclass", "string", String, 1)) {exit(1)}
+    UPPER="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    LOWER=tolower(UPPER)
+    DIGIT="01234567890"
+    CharacterClass={
+      "[:alnum:]": DIGIT + UPPER + LOWER,
+      "[:alpha:]": UPPER + LOWER,
+      "[:blank:]": "\t ",
+      "[:digit:]": DIGIT,
+      "[:graph:]": UPPER + LOWER + DIGIT + "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+      "[:lower:]": LOWER,
+      "[:punct:]": "!-.:-@:`'?\"[ _]{|}~",
+      "[:space:]": "\t\n\v\r ",
+      "[:upper:]": UPPER,
+      "[:word:]": DIGIT + UPPER + LOWER + "_",
+      "[:xdigit:]": DIGIT + "ABCDEF" + "abcdef"
     }
-
-    function sortips(MyArray=[]) {
-        if (!checkfunctype("sortips", "array", MyArray, 1)) {exit(1)}
-        MyArray=sort(iptoint(MyArray))
-        return inttoip(MyArray)
+    foreach ClassName in keys(CharacterClass) {
+      String=replaceall(String, ClassName, CharacterClass[ClassName])
     }
+    return String
+  }
 
-    //
-    // Character class definitions for tr()
-    //
-    function cclass(String="") {
-        if (!checkfunctype("cclass", "string", String, 1)) {exit(1)}
-        UPPER="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        LOWER=tolower(UPPER)
-        DIGIT="01234567890"
-        CharacterClass={
-            "[:alnum:]": DIGIT + UPPER + LOWER,
-            "[:alpha:]": UPPER + LOWER,
-            "[:blank:]": "\t ",
-            "[:digit:]": DIGIT,
-            "[:graph:]": UPPER + LOWER + DIGIT + "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
-            "[:lower:]": LOWER,
-            "[:punct:]": "!-.:-@:`'?\"[ _]{|}~",
-            "[:space:]": "\t\n\v\r ",
-            "[:upper:]": UPPER,
-            "[:word:]": DIGIT + UPPER + LOWER + "_",
-            "[:xdigit:]": DIGIT + "ABCDEF" + "abcdef"
-        }
-        foreach ClassName in keys(CharacterClass) {
-            String=replaceall(String, ClassName, CharacterClass[ClassName])
-        }
-        return String
+  function tr(String="", Search="", Replace="") {
+    if (!checkfunctype("tr", "string", String, 1)) {exit(1)}
+    if (!checkfunctype("tr", "string", Search, 2)) {exit(1)}
+    if (!checkfunctype("tr", "string", Replace, 3)) {exit(1)}
+    if (len(Search) == 0) {
+      println("Error calling `tr`: ERROR: TypeError: tr() expected argument #2 to be `STRING` got `NULL`")
+      exit(1)
     }
-
-    function tr(String="", Search="", Replace="") {
-        if (!checkfunctype("tr", "string", String, 1)) {exit(1)}
-        if (!checkfunctype("tr", "string", Search, 2)) {exit(1)}
-        if (!checkfunctype("tr", "string", Replace, 3)) {exit(1)}
-        if (len(Search) == 0) {
-            println("Error calling `tr`: ERROR: TypeError: tr() expected argument #2 to be `STRING` got `NULL`")
-            exit(1)
-        }
-        if (len(Replace) == 0) {
-            println("Error calling `tr`: ERROR: TypeError: tr() expected argument #3 to be `STRING` got `NULL`")
-            exit(1)
-        }
-        Search=cclass(Search)
-        Replace=cclass(Replace)
-        if (len(Replace) == 1) {
-            Replace=repeat(Replace, len(Search))
-        }
-        SearchArray=split(Search, "")
-        ReplaceArray=split(Replace, "")
-        if (len(ReplaceArray) < len(SearchArray)) {
-            Adding=len(SearchArray) - len(ReplaceArray)
-            Value=ReplaceArray[len(ReplaceArray)-1]
-            foreach n in 1..Adding {
-                push(ReplaceArray, Value)
-            }
-        }
-        TRArray=zip(SearchArray, ReplaceArray)
-        foreach Swap in TRArray {
-            String=replaceall(String, Swap[0], Swap[1])
-        }
-        return String
+    if (len(Replace) == 0) {
+      println("Error calling `tr`: ERROR: TypeError: tr() expected argument #3 to be `STRING` got `NULL`")
+      exit(1)
     }
-
-    function issubset(Arr1=[], Arr2=[]) {
-        if (!checkfunctype("issubset", "array", Arr1, 1)) {exit(1)}
-        if (!checkfunctype("issubset", "array", Arr2, 2)) {exit(1)}
-        Arr1=uniq(Arr1)
-        Arr2=uniq(Arr2)
-        foreach Value in Arr1 {
-            if (bsearch(Arr2, Value) == -1) {return false}
-        }
-        return true
+    Search=cclass(Search)
+    Replace=cclass(Replace)
+    if (len(Replace) == 1) {
+      Replace=repeat(Replace, len(Search))
     }
-
-    function ucount(Array=[]) {
-        if (!checkfunctype("ucount", "array", Array, 1)) {exit(1)}
-        CountHash=fromkeys(Array, 0)
-        foreach Entry in Array {
-            set(CountHash, Entry, CountHash[Entry] + 1)
-        }
-        return CountHash
+    SearchArray=split(Search, "")
+    ReplaceArray=split(Replace, "")
+    if (len(ReplaceArray) < len(SearchArray)) {
+      Adding=len(SearchArray) - len(ReplaceArray)
+      Value=ReplaceArray[len(ReplaceArray)-1]
+      foreach n in 1..Adding {
+        push(ReplaceArray, Value)
+      }
     }
-
-    function randwords(Count=0) {
-        if (!checkfunctype("randwords", "integer", Count, 1)) {exit(1)}
-        ListArray=1..Count
-        File="/usr/share/dict/words"
-        WordList=split(trim(cat(File)), "\n")
-        WordCount=len(WordList)
-        foreach n in 1..Count {
-            set(ListArray, n-1, WordList[random(WordCount)])
-        }
-        return ListArray
+    TRArray=zip(SearchArray, ReplaceArray)
+    foreach Swap in TRArray {
+      String=replaceall(String, Swap[0], Swap[1])
     }
+    return String
+  }
 
-    function tty() {
-        Tty=process()[getpid()]["TTY"]
-        if (match("\\?|-", Tty)) {
-            return "Not a tty"
-        }
-        TermDev=""
-        switch (OS) {
-            case /bsd/ , /darwin/ {
-                if (Tty[0] == "v" || Tty[0] == "s") {
-                    TermDev="/dev/tty" + Tty
-                } else {
-                    TermDev="/dev/pts/" + Tty
-                }
-            }
-            default {
-                TermDev="/dev/" + Tty
-            }
-        }
-        if (len(TermDev) > 0) {
-            return TermDev
+  function issubset(Arr1=[], Arr2=[]) {
+    if (!checkfunctype("issubset", "array", Arr1, 1)) {exit(1)}
+    if (!checkfunctype("issubset", "array", Arr2, 2)) {exit(1)}
+    Arr1=uniq(Arr1)
+    Arr2=uniq(Arr2)
+    foreach Value in Arr1 {
+      if (bsearch(Arr2, Value) == -1) {return false}
+    }
+    return true
+  }
+
+  function ucount(Array=[]) {
+    if (!checkfunctype("ucount", "array", Array, 1)) {exit(1)}
+    CountHash=fromkeys(Array, 0)
+    foreach Entry in Array {
+      set(CountHash, Entry, CountHash[Entry] + 1)
+    }
+    return CountHash
+  }
+
+  function randwords(Count=0) {
+    if (!checkfunctype("randwords", "integer", Count, 1)) {exit(1)}
+    ListArray=1..Count
+    File="/usr/share/dict/words"
+    WordList=split(trim(cat(File)), "\n")
+    WordCount=len(WordList)
+    foreach n in 1..Count {
+      set(ListArray, n-1, WordList[random(WordCount)])
+    }
+    return ListArray
+  }
+
+  function tty() {
+    Tty=process()[getpid()]["TTY"]
+    if (match("\\?|-", Tty)) {
+      return "Not a tty"
+    }
+    TermDev=""
+    switch (OS) {
+      case /bsd/ , /darwin/ {
+        if (Tty[0] == "v" || Tty[0] == "s") {
+          TermDev="/dev/tty" + Tty
         } else {
-            return "not a tty"
+          TermDev="/dev/pts/" + Tty
         }
+      }
+      default {
+        TermDev="/dev/" + Tty
+      }
     }
+    if (len(TermDev) > 0) {
+      return TermDev
+    } else {
+      return "not a tty"
+    }
+  }
 
-    function first(MyArray=[]) {
-        if (!checkfunctype("first", "array", MyArray)) {exit(1)}
-        if (len(MyArray) > 0) {
-            return MyArray[0]
-        }
-        return null
+  function first(MyArray=[]) {
+    if (!checkfunctype("first", "array", MyArray)) {exit(1)}
+    if (len(MyArray) > 0) {
+      return MyArray[0]
     }
+    return null
+  }
 
-    function last(MyArray=[]) {
-        if (!checkfunctype("last", "array", MyArray)) {exit(1)}
-        Length=len(MyArray)
-        if (Length > 0) {
-            return MyArray[Length-1]
-        }
-        return null
+  function last(MyArray=[]) {
+    if (!checkfunctype("last", "array", MyArray)) {exit(1)}
+    Length=len(MyArray)
+    if (Length > 0) {
+      return MyArray[Length-1]
     }
+    return null
+  }
 
-    function divmod(a=0, b=0) {
-        if (!checkfunctype("divmod", "number", a, 1)) {exit(1)}
-        if (!checkfunctype("divmod", "number", b, 2)) {exit(1)}
-        Num=float(a) / float(b)
-        Quotient=float(int(Num))
-        Remainder=float(b) * (Num-Quotient)
-        return [Quotient, Remainder]
-    }
+  function divmod(a=0, b=0) {
+    if (!checkfunctype("divmod", "number", a, 1)) {exit(1)}
+    if (!checkfunctype("divmod", "number", b, 2)) {exit(1)}
+    Num=float(a) / float(b)
+    Quotient=float(int(Num))
+    Remainder=float(b) * (Num-Quotient)
+    return [Quotient, Remainder]
+  }
 
-    function get(a=[]) {
-        if (!checkfunctype("get", "array", a, 1)) {exit(1)}
-        if (len(a) == 0) {
-            println("Error calling `get` : ERROR: IndexError: get from an empty array")
-            exit(1)
-        }
-        Choice=a[0]
-        shift(a)
-        return Choice
+  function get(a=[]) {
+    if (!checkfunctype("get", "array", a, 1)) {exit(1)}
+    if (len(a) == 0) {
+      println("Error calling `get` : ERROR: IndexError: get from an empty array")
+      exit(1)
     }
+    Choice=a[0]
+    shift(a)
+    return Choice
+  }
 
-    function sec2time(Seconds) {
-        if (!checkfunctype("sec2time", "number", Seconds, 1)) {exit(1)}
-        Day=int(Seconds/60/60/24)
-        Hour=int((Seconds/60/60)%24)
-        Min=int((Seconds/60)%60)
-        Sec=int(Seconds%60)
-        return {"Day": Day, "Hour": Hour, "Min": Min, "Sec": Sec}
-    }
+  function sec2time(Seconds) {
+    if (!checkfunctype("sec2time", "number", Seconds, 1)) {exit(1)}
+    Day=int(Seconds/60/60/24)
+    Hour=int((Seconds/60/60)%24)
+    Min=int((Seconds/60)%60)
+    Sec=int(Seconds%60)
+    return {"Day": Day, "Hour": Hour, "Min": Min, "Sec": Sec}
+  }
 
-    function sorted(Array=[]) {
-        if (!checkfunctype("sorted", "array", Array, 1)) {exit(1)}
-        return sort(copy(Array))
-    }
+  function sorted(Array=[]) {
+    if (!checkfunctype("sorted", "array", Array, 1)) {exit(1)}
+    return sort(copy(Array))
+  }
 
-    function rsorted(Array=[]) {
-        if (!checkfunctype("rsorted", "array", Array, 1)) {exit(1)}
-        return reverse(sort(copy(Array)))
-    }
+  function rsorted(Array=[]) {
+    if (!checkfunctype("rsorted", "array", Array, 1)) {exit(1)}
+    return reverse(sort(copy(Array)))
+  }
 
-    function reversed(Data) {
-        if (type(Data) == "string") {return reverse(Data)}
-        return reverse(copy(Data))
-    }
+  function reversed(Data) {
+    if (type(Data) == "string") {return reverse(Data)}
+    return reverse(copy(Data))
+  }
 
-    function fromkeys(Array=[], Value=null) {
-        if (!checkfunctype("fromkeys", "array", Array, 1)) {exit(1)}
-        Hash={}
-        foreach Entry in Array {
-            set(Hash, Entry, Value)
-        }
-        return Hash
+  function fromkeys(Array=[], Value=null) {
+    if (!checkfunctype("fromkeys", "array", Array, 1)) {exit(1)}
+    Hash={}
+    foreach Entry in Array {
+      set(Hash, Entry, Value)
     }
+    return Hash
+  }
 
-    function hash(AofArray=[]) {
-        NewHash={}
-        foreach Index, Entry in AofArray {
-            if (len(Entry) != 2) {
-                println("Error calling `hash`: ERROR IndexError: array must contain 2 elements, ", Entry)
-                return {}
-            }
-            set(NewHash, Entry[0], Entry[1])
-        }
-        return NewHash
+  function hash(AofArray=[]) {
+    NewHash={}
+    foreach Index, Entry in AofArray {
+      if (len(Entry) != 2) {
+        println("Error calling `hash`: ERROR IndexError: array must contain 2 elements, ", Entry)
+        return {}
+      }
+      set(NewHash, Entry[0], Entry[1])
     }
+    return NewHash
+  }
 
-    function tac(File="") {
-        if (!checkfunctype("tac", "string", File, 1)) {exit(1)}
-        if (len(File) == 0) {
-            println("Error calling `tac`: ERROR: tac() argument #1 is empty")
-            exit(1)
-        }
-        if (!isreadable(File)) {
-            println("ERROR: tac(): Can't open ", File)
-            exit(1)
-        }
-        Data=reverse(split(cat(File), "\n"))
-        return join(Data, "\n")
+  function tac(File="") {
+    if (!checkfunctype("tac", "string", File, 1)) {exit(1)}
+    if (len(File) == 0) {
+      println("Error calling `tac`: ERROR: tac() argument #1 is empty")
+      exit(1)
     }
+    if (!isreadable(File)) {
+      println("ERROR: tac(): Can't open ", File)
+      exit(1)
+    }
+    Data=reverse(split(cat(File), "\n"))
+    return join(Data, "\n")
+  }
 
-    function stac(Line) {
-        SLine=reverse(split(Line, "\n"))
-        return join(SLine, "\n")
-    }
+  function stac(Line) {
+    SLine=reverse(split(Line, "\n"))
+    return join(SLine, "\n")
+  }
 
-    function contains(Needle, Haystack) {
-        return (index(Needle, Haystack) == -1) ? false : true
-    }
+  function contains(Needle, Haystack) {
+    return (index(Needle, Haystack) == -1) ? false : true
+  }
 
-    function bsearch(Haystack=[], Needle=null) {
-        if (!checkfunctype("bsearch", "array", Haystack, 1)) {exit(1)}
-        if (len(Haystack) == 0) {return -1}
-        if (Needle == null) {
-            println("Error calling `bsearch`: ERROR: bsearch() argument #2 is empty")
-            exit(1)
-        }
-        Low=0
-        High=len(Haystack)-1
-        while (Low <= High) {
-            Mid=(Low+High)/2
-            if (Needle == Haystack[Mid]) {
-                return Mid
-            }
-            Needle < Haystack[Mid] ? High=Mid-1 : Low=Mid+1
-        }
-        return -1
+  function bsearch(Haystack=[], Needle=null) {
+    if (!checkfunctype("bsearch", "array", Haystack, 1)) {exit(1)}
+    if (len(Haystack) == 0) {return -1}
+    if (Needle == null) {
+      println("Error calling `bsearch`: ERROR: bsearch() argument #2 is empty")
+      exit(1)
     }
+    Low=0
+    High=len(Haystack)-1
+    while (Low <= High) {
+      Mid=(Low+High)/2
+      if (Needle == Haystack[Mid]) {
+        return Mid
+      }
+      Needle < Haystack[Mid] ? High=Mid-1 : Low=Mid+1
+    }
+    return -1
+  }
 
-    function file(Filename="", Addy="") {
-        Data=stat(Filename)
-        if (len(string(Addy)) == 0) {
-            return Data["mtime"]
-        }
-        Output=sprintf("%d %d %d %s %d %d %s %d %d", Data["mtime"], Data["atime"], Data["ctime"], Data["mode"], Data["size"], Data["nlinks"], Data["type"], Data["uid"], Data["gid"])
-        return Output
+  function file(Filename="", Addy="") {
+    Data=stat(Filename)
+    if (len(string(Addy)) == 0) {
+      return Data["mtime"]
     }
+    Output=sprintf("%d %d %d %s %d %d %s %d %d", Data["mtime"], Data["atime"], Data["ctime"], Data["mode"], Data["size"], Data["nlinks"], Data["type"], Data["uid"], Data["gid"])
+    return Output
+  }
 
-    function date() {
-        return asctime(time())
+  function date() {
+    return asctime(time())
+  }
+
+  function chmod(File="", Perms="") {
+    if (!checkfunctype("chmod", "string", File, 1)) {exit(1)}
+    if (!checkfunctype("chmod", "string", Perms, 2)) {exit(1)}
+    if (isoctdigit(Perms)) {
+      if (len(Perms) > 4 && len(Perms) < 3) {
+        println("Error calling `chmod` : StringError: Octal value should be 3-4 characters")
+        exit(1)
+      }
+    } else {
+      println("Error calling `chmod` : ModeError: Octal value should contain values 0-7, got " + Perms)
+      exit(1)
     }
+    CMD="`chmod " + Perms + " " + File + "`"
+    Result=eval(CMD)
+    if (len(Result["stderr"]) > 0) {
+      print("Error calling `chmod` : " + Result["stderr"])
+      return false
+    }
+    return true
+  }
 }

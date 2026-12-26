@@ -1,226 +1,226 @@
 if (!INCLUDE["NET"]) {
-    set(INCLUDE, "NET", true)
+  set(INCLUDE, "NET", true)
 
-    switch (OS) {
-        case /bsd/ , /darwin/ {
-            include("net_bsd")
-        }
-        case "linux" {
-            include("net_linux")
-        }
+  switch (OS) {
+    case /bsd/ , /darwin/ {
+      include("net_bsd")
     }
-
-    function iscidr(NetAddr) {
-        if (!checkfunctype("iscidr", "string", NetAddr, 1)) {exit(1)}
-        SplitAddr=split(NetAddr, "/")
-        if (len(SplitAddr) == 1) {return false}
-        IP=SplitAddr[0]
-        Range=SplitAddr[1]
-        if (isipv4(IP)) {
-            if (len(Range) == 0) {return false}
-            if (isnum(Range)) {
-                if (Range < 1 || Range > 32) {return false}
-            }
-            return true
-        }
-        return false
+    case "linux" {
+      include("net_linux")
     }
+  }
 
-    function myip() {
-        IPArray=[]
-        CMD=""
-        if (isexist("/sbin/ifconfig")) {
-            CMD="/sbin/ifconfig -a; exit 0"
-        } else {
-            if (isexist("/sbin/ip")) {
-                CMD="/sbin/ip a; exit 0"
-            }
-        }
-        if (CMD != "") {
-            Config=split(trim(system(CMD)), "\n")
-            foreach Line in Config {
-                Line=fields(trim(Line))
-                if (Line[0] == "inet") {
-                    IP=split(Line[1], "/")[0]
-                    IP=trimprefix(IP, "addr:")
-		    push(IPArray, IP)
-                }
-            }
-            push(IPArray, "127.0.0.1")
-        }
-        return uniq(IPArray)
+  function iscidr(NetAddr) {
+    if (!checkfunctype("iscidr", "string", NetAddr, 1)) {exit(1)}
+    SplitAddr=split(NetAddr, "/")
+    if (len(SplitAddr) == 1) {return false}
+    IP=SplitAddr[0]
+    Range=SplitAddr[1]
+    if (isipv4(IP)) {
+      if (len(Range) == 0) {return false}
+      if (isnum(Range)) {
+        if (Range < 1 || Range > 32) {return false}
+      }
+      return true
     }
+    return false
+  }
 
-    function openports() {
-        port_array=[]
-        foreach line in netstat() {
-            if (line[3] == "LISTEN") {
-                port=split(line[1], ":")
-                push(port_array, int(port[len(port)-1]))
-            }
-        }
-        port_array=usort(port_array)
-        return port_array
+  function myip() {
+    IPArray=[]
+    CMD=""
+    if (isexist("/sbin/ifconfig")) {
+      CMD="/sbin/ifconfig -a; exit 0"
+    } else {
+      if (isexist("/sbin/ip")) {
+        CMD="/sbin/ip a; exit 0"
+      }
     }
-
-    function cidrrange(cidr="") {
-        if (!checkfunctype("cidrrange", "string", cidr)) {exit(1)}
-        ips=listcidrips(cidr)
-        return [ips[0], ips[len(ips)-1]]
+    if (CMD != "") {
+      Config=split(trim(system(CMD)), "\n")
+      foreach Line in Config {
+        Line=fields(trim(Line))
+        if (Line[0] == "inet") {
+          IP=split(Line[1], "/")[0]
+          IP=trimprefix(IP, "addr:")
+		  push(IPArray, IP)
+        }
+      }
+      push(IPArray, "127.0.0.1")
     }
+    return uniq(IPArray)
+  }
 
-    function ping(host="", timeout=0) {
-        if (host == "") {
-            println("Error calling `ping`: ERROR: TypeError: ping() takes expected argument #1 to be `STRING` got `NULL`")
-            exit(1)
-        }
-        if (!checkfunctype("ping", "string", host, 1)) {exit(1)}
-        if (!checkfunctype("ping", "integer", timeout, 2)) {exit(1)}
-        if (timeout < 1) {timeout=4}
-        cmd=sprintf("ping -c 1 -W %d %s > /dev/null && echo true || echo false", timeout, host)
-        return (trim(system(cmd)) == "true") ? true : false
+  function openports() {
+    port_array=[]
+    foreach line in netstat() {
+      if (line[3] == "LISTEN") {
+        port=split(line[1], ":")
+        push(port_array, int(port[len(port)-1]))
+      }
     }
+    port_array=usort(port_array)
+    return port_array
+  }
 
-    function addresscount(cidr="") {
-        if (!checkfunctype("addresscount", "string", cidr)) {
-            exit(1)
-        }
-        return len(listcidrips(cidr))
+  function cidrrange(cidr="") {
+    if (!checkfunctype("cidrrange", "string", cidr)) {exit(1)}
+    ips=listcidrips(cidr)
+    return [ips[0], ips[len(ips)-1]]
+  }
+
+  function ping(host="", timeout=0) {
+    if (host == "") {
+      println("Error calling `ping`: ERROR: TypeError: ping() takes expected argument #1 to be `STRING` got `NULL`")
+      exit(1)
     }
+    if (!checkfunctype("ping", "string", host, 1)) {exit(1)}
+    if (!checkfunctype("ping", "integer", timeout, 2)) {exit(1)}
+    if (timeout < 1) {timeout=4}
+    cmd=sprintf("ping -c 1 -W %d %s > /dev/null && echo true || echo false", timeout, host)
+    return (trim(system(cmd)) == "true") ? true : false
+  }
 
-    function lookupport(Port=0, Proto="tcp") {
-        if (!checkfunctype("lookupport", "integer", Port, 1)) {exit(1)}
-        if (!checkfunctype("lookupport", "string", Proto, 2)) {exit(1)}
-        SERVICES="/etc/services"
-        InitList=regexp(string(Port)+"/"+Proto, SERVICES)
-        foreach Line in InitList {
-            if (len(Line) > 0) {
-                SLine=fields(Line)
-                Service=SLine[0]
-                ServPort=split(SLine[1], "/")[0]
-                if (Port == int(ServPort)) {
-                    return Service
-                }
-            }
-        }
-        return null
+  function addresscount(cidr="") {
+    if (!checkfunctype("addresscount", "string", cidr)) {
+      exit(1)
     }
+    return len(listcidrips(cidr))
+  }
 
-    function conncount() {
-        Data=netstat()
-        TypeList=[]
-        foreach Entry in Data {
-            Type=Entry[3]
-            if (len(Type) > 4) {
-                if (match("^[A-Z]", Type)) {
-                    push(TypeList, Type)
-                }
-            }
+  function lookupport(Port=0, Proto="tcp") {
+    if (!checkfunctype("lookupport", "integer", Port, 1)) {exit(1)}
+    if (!checkfunctype("lookupport", "string", Proto, 2)) {exit(1)}
+    SERVICES="/etc/services"
+    InitList=regexp(string(Port)+"/"+Proto, SERVICES)
+    foreach Line in InitList {
+      if (len(Line) > 0) {
+        SLine=fields(Line)
+        Service=SLine[0]
+        ServPort=split(SLine[1], "/")[0]
+        if (Port == int(ServPort)) {
+          return Service
         }
-        return ucount(TypeList)
+      }
     }
+    return null
+  }
 
-    function port2pid(Port=0) {
-        if (!checkfunctype("port2pid", "integer", Port, 1)) {exit(1)}
-        OfHash={}
-        PortArray=[]
-        ListArray=[]
-        Data=split(trim(system("lsof -P -i | grep LISTEN; exit 0")), "\n")
-        if (len(Data) != 0) {
-            foreach Line in Data {
-                Line=trimsuffix(Line, " (LISTEN)")
-                Line=fields(replaceall(Line, ":", " "))
-                push(PortArray, Line[len(Line)-1])
-                push(ListArray, [Line[0], Line[1], Line[len(Line)-1]])
-            }
+  function conncount() {
+    Data=netstat()
+    TypeList=[]
+    foreach Entry in Data {
+      Type=Entry[3]
+      if (len(Type) > 4) {
+        if (match("^[A-Z]", Type)) {
+          push(TypeList, Type)
         }
-        PortArray=uniq(PortArray)
-        ListArray=uniq(ListArray)
-        foreach Port in PortArray {
-            if (Port != "*") {
-                TempArray=[]
-                Proc=""
-                foreach Entry in ListArray {
-                    if (Port == Entry[2]) {
-                        Proc=Entry[0]
-                        push(TempArray, int(Entry[1]))
-                    }
-                }
-                TempHash={"pids": TempArray, "proc": Proc}
-                set(OfHash, Port, TempHash)
-            }
-        }
-        if (Port != 0 && len(OfHash) > 0) {
-            return (len(OfHash[string(Port)]) > 0) ? OfHash[string(Port)] : {}
-        }
-        return OfHash
+      }
     }
+    return ucount(TypeList)
+  }
 
-    function ipv6todot32(IP) {
-        if (!isipv6(IP)) {
-	    STDERR.write("ipv6todot32(): " + IP + " is not a valid IPv6 address\n")
-            exit(1)
-        }
-        ReversedIP=reverse(expandv6(IP))
-        Dotted=join(split(ReversedIP, ":"), "")
-        Dotted=join(split(Dotted, ""), ".")
-        return Dotted
+  function port2pid(Port=0) {
+    if (!checkfunctype("port2pid", "integer", Port, 1)) {exit(1)}
+    OfHash={}
+    PortArray=[]
+    ListArray=[]
+    Data=split(trim(system("lsof -P -i | grep LISTEN; exit 0")), "\n")
+    if (len(Data) != 0) {
+      foreach Line in Data {
+        Line=trimsuffix(Line, " (LISTEN)")
+        Line=fields(replaceall(Line, ":", " "))
+        push(PortArray, Line[len(Line)-1])
+        push(ListArray, [Line[0], Line[1], Line[len(Line)-1]])
+      }
     }
+    PortArray=uniq(PortArray)
+    ListArray=uniq(ListArray)
+    foreach Port in PortArray {
+      if (Port != "*") {
+        TempArray=[]
+        Proc=""
+        foreach Entry in ListArray {
+          if (Port == Entry[2]) {
+            Proc=Entry[0]
+            push(TempArray, int(Entry[1]))
+          }
+        }
+        TempHash={"pids": TempArray, "proc": Proc}
+        set(OfHash, Port, TempHash)
+      }
+    }
+    if (Port != 0 && len(OfHash) > 0) {
+      return (len(OfHash[string(Port)]) > 0) ? OfHash[string(Port)] : {}
+    }
+    return OfHash
+  }
 
-    function dnsdomainname() {
-        Host=hostname()
-        DName=null
-        Host_FromHost=regexp(Host, "/etc/hosts")
-        if (len(Host_FromHost) > 0) {
-            DLine=Host_FromHost[0]
-            DName=fields(DLine)[1]
-           if (contains(DName, ".")) {
-               DHost=split(DName, ".")[0]
-               DName=trimprefix(DName, DHost+".")
-           } else {
-               DName=null
-           }
-           if (!DName) {
-               DNSName=lookupcname(Host)
-               if (contains(DNSName, ".")) {
-                   DHost=split(DNSName, ".")[0]
-                   if (DHost == Host) {
-                       DName=trimprefix(DNSName, DHost+".")
-                   }
-               }
-           }
+  function ipv6todot32(IP) {
+    if (!isipv6(IP)) {
+      STDERR.write("ipv6todot32(): " + IP + " is not a valid IPv6 address\n")
+      exit(1)
+    }
+    ReversedIP=reverse(expandv6(IP))
+    Dotted=join(split(ReversedIP, ":"), "")
+    Dotted=join(split(Dotted, ""), ".")
+    return Dotted
+  }
+
+  function dnsdomainname() {
+    Host=hostname()
+    DName=null
+    Host_FromHost=regexp(Host, "/etc/hosts")
+    if (len(Host_FromHost) > 0) {
+      DLine=Host_FromHost[0]
+      DName=fields(DLine)[1]
+       if (contains(DName, ".")) {
+         DHost=split(DName, ".")[0]
+         DName=trimprefix(DName, DHost+".")
+       } else {
+         DName=null
        }
-       return DName
+       if (!DName) {
+         DNSName=lookupcname(Host)
+         if (contains(DNSName, ".")) {
+           DHost=split(DNSName, ".")[0]
+           if (DHost == Host) {
+             DName=trimprefix(DNSName, DHost+".")
+           }
+         }
+       }
+     }
+     return DName
+  }
+
+  if (INCLUDE["USEMETHODS"]) {
+
+    function integer.port2pid() {
+      return port2pid(self)
     }
 
-    if (INCLUDE["USEMETHODS"]) {
-
-        function integer.port2pid() {
-            return port2pid(self)
-        }
-
-        function string.cidrrange() {
-            return cidrrange(self)
-        }
-
-        function string.addresscount() {
-            return addresscount(self)
-        }
-
-        function string.netstat() {
-            return netstat(self)
-        }
-
-        function string.ping(count=0) {
-            return ping(self, count)
-        }
-
-        function string.nettrans() {
-            return nettrans(self)
-        }
-
-        function string.ipv6todot32() {
-            return ipv6todot32(self)
-        }
+    function string.cidrrange() {
+      return cidrrange(self)
     }
+
+    function string.addresscount() {
+      return addresscount(self)
+    }
+
+    function string.netstat() {
+      return netstat(self)
+    }
+
+    function string.ping(count=0) {
+      return ping(self, count)
+    }
+
+    function string.nettrans() {
+      return nettrans(self)
+    }
+
+    function string.ipv6todot32() {
+      return ipv6todot32(self)
+    }
+  }
 }

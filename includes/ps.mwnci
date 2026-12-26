@@ -1,112 +1,112 @@
 if (!INCLUDE["PS"]) {
-    set(INCLUDE, "PS", true)
+  set(INCLUDE, "PS", true)
 
-    function getpname(pid=-1) {
-        if (!checkfunctype("getpname", "integer", pid, 1)) {exit(1)}
-        if (pid == -1) {pid=getpid()}
-        Procs=process()
-        if (!Procs[pid]) {return false}
-        return trim(Procs[pid]["COMMAND"], "[]")
-    }
+  function getpname(pid=-1) {
+    if (!checkfunctype("getpname", "integer", pid, 1)) {exit(1)}
+    if (pid == -1) {pid=getpid()}
+    Procs=process()
+    if (!Procs[pid]) {return false}
+    return trim(Procs[pid]["COMMAND"], "[]")
+  }
 
-    function procexists(pid=-1) {
-        if (!checkfunctype("procexists", "integer", pid, 1)) {exit(1)}
-        return contains(keys(process()), pid)
-    }
+  function procexists(pid=-1) {
+    if (!checkfunctype("procexists", "integer", pid, 1)) {exit(1)}
+    return contains(keys(process()), pid)
+  }
 
-    function process() {
-        CmdHash={}
-        ProcessTable={}
-        Processes=shift(split(trim(system("ps aux")), "\n"))
-        foreach Process in Processes {
-            Cmd=""
-            line=fields(Process)
-            b=shift(copy(line), 10)
-            Cmd=trim(join(b, " "))
-    	    CmdHash={"USER": line[0], "CPU": float(line[2]), "MEM": float(line[3]), "VSZ": int(line[4]), "RSS": int(line[5]), "TTY": line[6], "STAT": line[7], "START": line[8], "TIME": line[9], "COMMAND": Cmd}
-    	    set(ProcessTable, int(line[1]), CmdHash)
-        }
-        return ProcessTable
+  function process() {
+    CmdHash={}
+    ProcessTable={}
+    Processes=shift(split(trim(system("ps aux")), "\n"))
+    foreach Process in Processes {
+      Cmd=""
+      line=fields(Process)
+      b=shift(copy(line), 10)
+      Cmd=trim(join(b, " "))
+  	  CmdHash={"USER": line[0], "CPU": float(line[2]), "MEM": float(line[3]), "VSZ": int(line[4]), "RSS": int(line[5]), "TTY": line[6], "STAT": line[7], "START": line[8], "TIME": line[9], "COMMAND": Cmd}
+  	  set(ProcessTable, int(line[1]), CmdHash)
     }
+    return ProcessTable
+  }
 
-    function pnametopid(name="") {
-        if (!checkfunctype("pnametopid", "string", name, 1)) {exit(1)}
-        if (name=="") {
-            println("Error calling `pnametopid`: ERROR: TypeError: pnametopid() expected argument #1 to be `STRING` got `NULL`")
-            exit(1)
-        }
-        Cmd="pgrep " + name + "; exit 0"
-        PID=split(trim(system(Cmd)), "\n")
-        if (!PID) {
-            return false
-        }
-        return int(PID)
+  function pnametopid(name="") {
+    if (!checkfunctype("pnametopid", "string", name, 1)) {exit(1)}
+    if (name=="") {
+      println("Error calling `pnametopid`: ERROR: TypeError: pnametopid() expected argument #1 to be `STRING` got `NULL`")
+      exit(1)
     }
+    Cmd="pgrep " + name + "; exit 0"
+    PID=split(trim(system(Cmd)), "\n")
+    if (!PID) {
+      return false
+    }
+    return int(PID)
+  }
 
-    function procstat(pid=-1) {
-        Data={}
-        Result=shift(split(trim(system("ps aux")), "\n"))
-        foreach Line in Result {
-            SLine=fields(Line)
-            if (len(SLine) > 0) {
-                if (!contains(SLine[10] ,"[")) {
-                    Uid=getpwnam(SLine[0])["Uid"]
-                    Proc_Hash={
-                        "pcpu": float(SLine[2]),
-                        "pmem": float(SLine[3]),
-                        "uid": Uid,
-                        "user": SLine[0],
-                        "cmd": SLine[10]
-                    }
-                    Key=SLine[1]
-                    set(Data, Key, Proc_Hash)
-                }
-            }
+  function procstat(pid=-1) {
+    Data={}
+    Result=shift(split(trim(system("ps aux")), "\n"))
+    foreach Line in Result {
+      SLine=fields(Line)
+      if (len(SLine) > 0) {
+        if (!contains(SLine[10] ,"[")) {
+          Uid=getpwnam(SLine[0])["Uid"]
+          Proc_Hash={
+            "pcpu": float(SLine[2]),
+            "pmem": float(SLine[3]),
+            "uid": Uid,
+            "user": SLine[0],
+            "cmd": SLine[10]
+          }
+          Key=SLine[1]
+          set(Data, Key, Proc_Hash)
         }
-        if (pid > 0) {
-            return Data[string(pid)]
-        } else {
-            return Data
-        }
+      }
     }
+    if (pid > 0) {
+      return Data[string(pid)]
+    } else {
+      return Data
+    }
+  }
 
-    function ps() {
-        CmdHash={}
-        ProcessTable={}
-        CmdProc="ps -ax -o user,pid,ppid,%cpu,%mem,vsize,rss,tty,command"
-        Processes=shift(split(trim(system(CmdProc)), "\n"))
-        foreach Process in Processes {
-            Cmd=""
-            line=fields(Process)
-            b=shift(copy(line), 8)
-            Cmd=trim(join(b, " "))
-            CmdHash={"uid": line[0], "ppid": int(line[2]), "cpu": float(line[3]), "mem": float(line[4]), "vsize": int(line[5]), "rss": int(line[6]), "tty": line[7], "command": Cmd}
-            set(ProcessTable, int(line[1]), CmdHash)
-        }
-        return ProcessTable
+  function ps() {
+    CmdHash={}
+    ProcessTable={}
+    CmdProc="ps -ax -o user,pid,ppid,%cpu,%mem,vsize,rss,tty,command"
+    Processes=shift(split(trim(system(CmdProc)), "\n"))
+    foreach Process in Processes {
+      Cmd=""
+      line=fields(Process)
+      b=shift(copy(line), 8)
+      Cmd=trim(join(b, " "))
+      CmdHash={"uid": line[0], "ppid": int(line[2]), "cpu": float(line[3]), "mem": float(line[4]), "vsize": int(line[5]), "rss": int(line[6]), "tty": line[7], "command": Cmd}
+      set(ProcessTable, int(line[1]), CmdHash)
     }
+    return ProcessTable
+  }
 
-    function tracepid(Pid=getpid()) {
-        Parray=[]
-        P=ps()
-        PPid=P[Pid]
-        if (PPid == NULL) {
-            return PPid
-        }
-        PPid=PPid["ppid"]
-        push(Parray, PPid)
-        while (PPid != 0) {
-            PPid=P[PPid]["ppid"]
-            push(Parray, PPid)
-        }
-        return Parray
+  function tracepid(Pid=getpid()) {
+    Parray=[]
+    P=ps()
+    PPid=P[Pid]
+    if (PPid == NULL) {
+      return PPid
     }
+    PPid=PPid["ppid"]
+    push(Parray, PPid)
+    while (PPid != 0) {
+      PPid=P[PPid]["ppid"]
+      push(Parray, PPid)
+    }
+    return Parray
+  }
 
-    if (INCLUDE["USEMETHODS"]) {
-        function integer.tracepid() {return tracepid(self)}
-        function integer.getpname() {return getpname(self)}
-        function string.pnametopid() {return pnametopid(self)}
-        function integer.procstat() {return procstat(self)}
-        function integer.procexists() {return procexists(self)}
-    }
+  if (INCLUDE["USEMETHODS"]) {
+    function integer.tracepid() {return tracepid(self)}
+    function integer.getpname() {return getpname(self)}
+    function string.pnametopid() {return pnametopid(self)}
+    function integer.procstat() {return procstat(self)}
+    function integer.procexists() {return procexists(self)}
+  }
 }

@@ -1,180 +1,180 @@
 if (!INCLUDE["OS"]) {
-    set(INCLUDE, "OS", true)
+  set(INCLUDE, "OS", true)
 
 //
 // The functions in here cater for all distro's (that I have access to)
 // The next few lines will also "include"  distro specific functions
 
-    switch (OS) {
-        case "linux" {
-            include("os_linux")
-        }
-        case "darwin" {
-            include("os_bsd", "os_darwin")
-        }
-        case "freebsd" {
-            include("os_bsd")
-        }
+  switch (OS) {
+    case "linux" {
+      include("os_linux")
+    }
+    case "darwin" {
+      include("os_bsd", "os_darwin")
+    }
+    case "freebsd" {
+      include("os_bsd")
+    }
 	case "openbsd" {
-            include("os_openbsd")
-        }
+      include("os_openbsd")
     }
+  }
 
-    function loadavg() {
-        Data=trim(system("uptime"))
-	Data=replaceall(Data, "load averages", "load average")
-        Data=cut(Data, "load average:")
-        Data=Data[len(Data)-1]
-	Data=float(fields(trim(replaceall(Data, ",", " "))))
-	return Data
+  function loadavg() {
+    Data=trim(system("uptime"))
+    Data=replaceall(Data, "load averages", "load average")
+    Data=cut(Data, "load average:")
+    Data=Data[len(Data)-1]
+    Data=float(fields(trim(replaceall(Data, ",", " "))))
+    return Data
+  }
+
+  function termsize() {
+    switch (OS) {
+      case /bsd/ , /darwin/ {
+        CMD="stty -f /dev/tty size"
+      }
+      default {
+        CMD="stty -F /dev/tty size"
+      }
     }
+    Data=trim(system(CMD))
+    return int(fields(Data))
+  }
 
-    function termsize() {
-        switch (OS) {
-            case /bsd/ , /darwin/ {
-                CMD="stty -f /dev/tty size"
-            }
-	    default {
-                CMD="stty -F /dev/tty size"
-            }
-        }
-        Data=trim(system(CMD))
-        return int(fields(Data))
+  function uname() {
+    Data=fields(trim(system("uname -n -s -r -m")))
+    DataHash={
+      "nodename": Data[0], "sysname": Data[1],
+      "release": Data[2], "machine": Data[3]
     }
+    return DataHash
+  }
 
-    function uname() {
-        Data=fields(trim(system("uname -n -s -r -m")))
-        DataHash={
-            "nodename": Data[0], "sysname": Data[1],
-            "release": Data[2], "machine": Data[3]
-        }
-        return DataHash
-    }
-
-    if (OS != "darwin") {
-        function osrelease() {
-            OsrHash={
-                "name": null,
-                "version": null,
-                "id": "linux",
-                "id_like": [],
-                "version_codename": null,
-                "version_id": null,
-                "pretty_name": null,
-                "ansi_color": null,
-                "cpe_name": null,
-                "build_id": null,
-                "variant": null,
-                "variant_id": null,
-                "logo": null
-            }
-    
-            UrlHash={
-                "home": null,
-                "documentation": null,
-                "support": null,
-                "bug_report": null,
-                "privacy_policy": null
-    	    }
-      	    DataFile=""
-    	    if (isexist("/etc/os-release")) {
-    	        DataFile="/etc/os-release"
-    	    } else if (isexist("/usr/lib/os-release")) {
-    	        DataFile="/usr/lib/os-release"
-            }
-    
-            if (DataFile == "") {
-                return OsrHash
-            }
-            Data=split(trim(cat(DataFile)), "\n")
-            foreach Line in Data {
-                Sline=split(Line, "=")
-                Key=tolower(Sline[0])
-                Value=trim(Sline[1], "\"")
-                if (match("_url", Key)) {
-                    Key=trimsuffix(Key, "_url")
-                    set(UrlHash, Key, Value)
-                } else {
-                    if (match("id_like", Key)) {Value=fields(Value)}
-                    set(OsrHash, Key, Value)
-                }
-            }
-            set(OsrHash, "urls", UrlHash)
-            return OsrHash
-        }
-
-        function df(Fs="") {
-            if (!checkfunctype("df", "string", Fs, 1)) {exit(1)}
-            DiskHash={}
-            Cmd="df -k"
-            if (len(Fs) != 0) {
-                if (isexist(Fs)) {
-                    Cmd=Cmd + " " + Fs
-                } else {
-    	        return DiskHash
-                }
-            }
-            Mounted=shift(split(system(Cmd),"\n"))
-            Length=len(Mounted)-1
-            Count=0
-            while (Count <= Length) {
-                Entry=Mounted[Count]
-                Next=Mounted[Count+1]
-                if (len(Entry) > 0) {
-                    SplitLine=fields(Entry)
-    //
-    // check for long mount length.. Disk info will be on line Count + 1
-    //
-                    if (len(SplitLine) == 1) {
-                        NSplitLine=fields(Next)
-                        SplitLine=extend(SplitLine, NSplitLine)
-                        Count++
-                    }
-    
-                    if (contains(SplitLine[0], "/")) {
-                        PercentUsed=int(trimsuffix(SplitLine[4], "%"))
-                        PercentFree=100 - PercentUsed
-                        TempHash={"blocks": int(SplitLine[1]), "used": int(SplitLine[2]), "available": int(SplitLine[3]), "usedperc": PercentUsed, "freeperc": PercentFree, "mount": SplitLine[5]}
-                        set(DiskHash, SplitLine[0], TempHash)
-                    }
-                }
-                Count++
-            }
-            return DiskHash
-        }
-    }
+  if (OS != "darwin") {
+    function osrelease() {
+      OsrHash={
+        "name": null,
+        "version": null,
+        "id": "linux",
+        "id_like": [],
+        "version_codename": null,
+        "version_id": null,
+        "pretty_name": null,
+        "ansi_color": null,
+        "cpe_name": null,
+        "build_id": null,
+        "variant": null,
+        "variant_id": null,
+        "logo": null
+      }
   
-    function getcpu(Search="") {
-        if (!checkfunctype("getcpu", "string", Search, 1)) {exit(1)}
-        CpuHash={}
-        CpuNameHash={}
-        Data=cpustat()
-        foreach Cpu in Data {
-            Key=Cpu["cpu"]
-            set(CpuNameHash, Key, true)
-            TempHash=delete(Cpu, "cpu")
-            set(CpuHash, Key, TempHash)
+      UrlHash={
+        "home": null,
+        "documentation": null,
+        "support": null,
+        "bug_report": null,
+        "privacy_policy": null
+      }
+      DataFile=""
+      if (isexist("/etc/os-release")) {
+        DataFile="/etc/os-release"
+      } else if (isexist("/usr/lib/os-release")) {
+        DataFile="/usr/lib/os-release"
+      }
+  
+      if (DataFile == "") {
+        return OsrHash
+      }
+      Data=split(trim(cat(DataFile)), "\n")
+      foreach Line in Data {
+        Sline=split(Line, "=")
+        Key=tolower(Sline[0])
+        Value=trim(Sline[1], "\"")
+        if (match("_url", Key)) {
+          Key=trimsuffix(Key, "_url")
+          set(UrlHash, Key, Value)
+        } else {
+          if (match("id_like", Key)) {Value=fields(Value)}
+          set(OsrHash, Key, Value)
         }
-        All={}
-        AllCpus=keys(CpuNameHash)
-        First=AllCpus[0]
-        CpuItems=keys(CpuHash[First])
-        foreach Item in CpuItems {
-            Count=0
-            foreach Cpu in AllCpus {
-                Count += CpuHash[Cpu][Item]
-            }
-            set(All, Item, float(sprintf("%.2f", Count / len(AllCpus))))
-        }
-        set (CpuHash, "all", All)
-        if (len(Search) > 0) {
-            return CpuHash[Search]
-        }
-        return CpuHash
+      }
+      set(OsrHash, "urls", UrlHash)
+      return OsrHash
     }
 
-    function string.datetoepoch(Format="") {
-        return datetoepoch(self, Format)
+    function df(Fs="") {
+      if (!checkfunctype("df", "string", Fs, 1)) {exit(1)}
+      DiskHash={}
+      Cmd="df -k"
+      if (len(Fs) != 0) {
+        if (isexist(Fs)) {
+          Cmd=Cmd + " " + Fs
+        } else {
+  	    return DiskHash
+        }
+      }
+      Mounted=shift(split(system(Cmd),"\n"))
+      Length=len(Mounted)-1
+      Count=0
+      while (Count <= Length) {
+        Entry=Mounted[Count]
+        Next=Mounted[Count+1]
+        if (len(Entry) > 0) {
+          SplitLine=fields(Entry)
+  //
+  // check for long mount length.. Disk info will be on line Count + 1
+  //
+          if (len(SplitLine) == 1) {
+            NSplitLine=fields(Next)
+            SplitLine=extend(SplitLine, NSplitLine)
+            Count++
+          }
+  
+          if (contains(SplitLine[0], "/")) {
+            PercentUsed=int(trimsuffix(SplitLine[4], "%"))
+            PercentFree=100 - PercentUsed
+            TempHash={"blocks": int(SplitLine[1]), "used": int(SplitLine[2]), "available": int(SplitLine[3]), "usedperc": PercentUsed, "freeperc": PercentFree, "mount": SplitLine[5]}
+            set(DiskHash, SplitLine[0], TempHash)
+          }
+        }
+        Count++
+      }
+      return DiskHash
     }
+  }
+  
+  function getcpu(Search="") {
+    if (!checkfunctype("getcpu", "string", Search, 1)) {exit(1)}
+    CpuHash={}
+    CpuNameHash={}
+    Data=cpustat()
+    foreach Cpu in Data {
+      Key=Cpu["cpu"]
+      set(CpuNameHash, Key, true)
+      TempHash=delete(Cpu, "cpu")
+      set(CpuHash, Key, TempHash)
+    }
+    All={}
+    AllCpus=keys(CpuNameHash)
+    First=AllCpus[0]
+    CpuItems=keys(CpuHash[First])
+    foreach Item in CpuItems {
+      Count=0
+      foreach Cpu in AllCpus {
+        Count += CpuHash[Cpu][Item]
+      }
+      set(All, Item, float(sprintf("%.2f", Count / len(AllCpus))))
+    }
+    set (CpuHash, "all", All)
+    if (len(Search) > 0) {
+      return CpuHash[Search]
+    }
+    return CpuHash
+  }
+
+  function string.datetoepoch(Format="") {
+    return datetoepoch(self, Format)
+  }
 }
 

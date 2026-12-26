@@ -27,7 +27,6 @@ func init() {
 	RegisterBuiltin("cbrt", func(env *object.Environment, args ...object.Object) object.Object { return (mathCbrt(args...)) })
 	RegisterBuiltin("cd", func(env *object.Environment, args ...object.Object) object.Object { return (Cd(args...)) })
 	RegisterBuiltin("checkip", func(env *object.Environment, args ...object.Object) object.Object { return (CheckIP(args...)) })
-	RegisterBuiltin("chmod", func(env *object.Environment, args ...object.Object) object.Object { return (chmodFun(args...)) })
 	RegisterBuiltin("chown", func(env *object.Environment, args ...object.Object) object.Object { return (Chown(args...)) })
 	RegisterBuiltin("chr", func(env *object.Environment, args ...object.Object) object.Object { return (Chr(args...)) })
 	RegisterBuiltin("clear", func(env *object.Environment, args ...object.Object) object.Object { return (Clear(args...)) })

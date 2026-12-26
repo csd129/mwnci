@@ -1,40 +1,40 @@
 if (!INCLUDE["SYSSTAT"]) {
-    set(INCLUDE, "SYSSTAT", true)
-    if (!INCLUDE["PWD"]) {include("pwd")}
-    if (!INCLUDE["OS"]) {include("os")}
+  set(INCLUDE, "SYSSTAT", true)
+  if (!INCLUDE["PWD"]) {include("pwd")}
+  if (!INCLUDE["OS"]) {include("os")}
 
-    switch (OS) {
-        case /bsd/ , /darwin/ {
-            include("sysstat_bsd")
-        }
-        case "linux" {
-            include("sysstat_linux")
-        }
+  switch (OS) {
+    case /bsd/ , /darwin/ {
+      include("sysstat_bsd")
     }
+    case "linux" {
+      include("sysstat_linux")
+    }
+  }
 
-    function pidmem(ops="") {
-        if (!checkfunctype("pidmem", "string", ops, 1)) {exit(1)}
-        CMD="ps ax -o pid,uid,user,%cpu,%mem,command | grep -v \"\]$\""
-        if (len(ops) == 0) {ops="[a-z]"}
-        ProcList=trim(system(CMD))
-        ProcList=rest(split(ProcList, "\n"))
-        mem_hash={}
-        foreach line in ProcList {
-	    temp_hash={}
-            sline=fields(line)
-            if (len(ops) > 1) {
-                if (match(ops, sline[5])) {
-                    temp_hash={
-                        "uid": int(sline[1]),
-                        "user": sline[2],
-                        "pc_cpu": float(sline[3]),
-                        "pc_mem": float(sline[4]),
-                        "command": sline[5]
-                    }
-                    set(mem_hash, int(sline[0]), temp_hash)
-                }
-            }
+  function pidmem(ops="") {
+    if (!checkfunctype("pidmem", "string", ops, 1)) {exit(1)}
+    CMD="ps ax -o pid,uid,user,%cpu,%mem,command | grep -v \"\]$\""
+    if (len(ops) == 0) {ops="[a-z]"}
+    ProcList=trim(system(CMD))
+    ProcList=rest(split(ProcList, "\n"))
+    mem_hash={}
+    foreach line in ProcList {
+      temp_hash={}
+      sline=fields(line)
+      if (len(ops) > 1) {
+        if (match(ops, sline[5])) {
+          temp_hash={
+            "uid": int(sline[1]),
+            "user": sline[2],
+            "pc_cpu": float(sline[3]),
+            "pc_mem": float(sline[4]),
+            "command": sline[5]
+          }
+          set(mem_hash, int(sline[0]), temp_hash)
         }
-        return mem_hash
+      }
     }
+    return mem_hash
+  }
 }

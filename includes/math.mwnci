@@ -1,230 +1,230 @@
 /*
  Math constants - add more here if needed
 */
-const PI=     3.141592653589793
+const PI=   3.141592653589793
 const PI_2=   PI/2
 const PI_4=   PI/4
-const E=      2.718281828459045
-const TAU=    PI*2
-const PHI=    1.618033988749894
+const E=    2.718281828459045
+const TAU=  PI*2
+const PHI=  1.618033988749894
 const SQRT2=  sqrt(2)
 const SQRTE=  sqrt(E)
 const SQRTPI= sqrt(PI)
 const SQRTPHI=sqrt(PHI)
-const LN2=    0.693147180559945
+const LN2=  0.693147180559945
 const LOG2E=  1/LN2
 const LN10=   2.302585092994045
 const LOGH10E=1/LN10
 
 if (!INCLUDE["MATH"]) {
-    set(INCLUDE, "MATH", true)
+  set(INCLUDE, "MATH", true)
 
-    function fma(x=1, y=1, z=1) {
-        if (!checkfunctype("fma", "number", x, 1)) {exit(1)}
-        if (!checkfunctype("fma", "number", y, 2)) {exit(1)}
-        if (!checkfunctype("fma", "number", z, 3)) {exit(1)}
-        return (x * y) + z
+  function fma(x=1, y=1, z=1) {
+    if (!checkfunctype("fma", "number", x, 1)) {exit(1)}
+    if (!checkfunctype("fma", "number", y, 2)) {exit(1)}
+    if (!checkfunctype("fma", "number", z, 3)) {exit(1)}
+    return (x * y) + z
+  }
+
+  function ceil(Value) {
+    if (!checkfunctype("ceil", "number", Value, 1)) {exit(1)}
+    return (Value > int(Value)) ? trunc(Value) + 1 : trunc(Value)
+  }
+
+  function degrees(Radian) {
+    if (!checkfunctype("degrees", "number", Radian, 1)) {exit(1)}
+    return Radian * (180/PI)
+  }
+
+  function dim(X=0,Y=0) {
+    if (!checkfunctype("dim", "number", X, 1)) {exit(1)}
+    if (!checkfunctype("dim", "number", Y, 2)) {exit(1)}
+    V=float(X)-float(Y)
+    return V < 0 ? float(0) : V
+  }
+
+  function exp(X=0) {
+    if (!checkfunctype("exp", "number", X, 1)) {exit(1)}
+    return float(E**X)
+  }
+
+  function exp2(X=0) {
+    if (!checkfunctype("exp2", "number", X, 1)) {exit(1)}
+    return float(2.0**X)
+  }
+
+  function expm1(X=0) {
+    if (!checkfunctype("expm1", "number", X, 1)) {exit(1)}
+    return E**float(X)-1
+  }
+
+  function factorial(Number=0) {
+    if (!checkfunctype("factorial", "integer", Number, 1)) {exit(1)}
+    Fact=(Number == 0) ? 1 : product(1..Number)
+    return Fact
+  }
+
+  function floor(Value) {
+    if (!checkfunctype("floor", "number", Value, 1)) {exit(1)}
+    if  (Value < 0) {
+      return (int(Value) > Value) ? trunc(Value)-1 : trunc(Value);
+    }
+    return trunc(Value)
+  }
+
+  function fmod(n=0,d=0) {
+    if (!checkfunctype("fmod", "number", n, 1)) {exit(1)}
+    if (!checkfunctype("fmod", "number", d, 2)) {exit(1)}
+    if (d == 0) {
+      println("Error calling `fmod`: Error: argument #2 Division by zero")
+      exit(1)
+    }
+    tq=trunc(n/d)
+    return float(sprintf("%.15f", n-tq*d))
+  }
+
+  function gcd(Dividend, Divisor) {
+    if (!checkfunctype("gcd", "integer", Dividend, 1)) {exit(1)}
+    if (!checkfunctype("gcd", "integer", Divisor, 2)) {exit(1)}
+    if (Dividend == 0 && Divisor == 0) {return 0}
+    Remainder=1
+    while (Remainder != 0) {
+      Remainder=Dividend % Divisor
+      Dividend=Divisor
+      Divisor=Remainder
+    }
+    return Dividend
+  }
+
+  function highest(A, B) {
+    if (!checkfunctype("highest", "number", A, 1)) {exit(1)}
+    if (!checkfunctype("highest", "number", B, 2)) {exit(1)}
+    return A > B ? A : B
+  }
+
+  function hypot(p, q) {
+    if (!checkfunctype("hypot", "number", p, 1)) {exit(1)}
+    if (!checkfunctype("hypot", "number", q, 2)) {exit(1)}
+    return sqrt(p ** 2 + q ** 2)
+  }
+
+  function isprime(n=0) {
+    if (!checkfunctype("isprime", "integer", n, 1)) {exit(1)}
+    i=2
+    if (n < 2) {return false}
+    while (i <= n/2) {
+      if (n % i == 0) {return false}
+      i++
+    }
+    return true
+  }
+
+  function lcm(num1, num2) {
+    if (!checkfunctype("lcm", "integer", num1, 1)) {exit(1)}
+    if (!checkfunctype("lcm", "integer", num2, 2)) {exit(1)}
+    return (num1 * num2) / gcd(num1, num2)
+  }
+
+  function lowest(a, b) {
+    if (!checkfunctype("lowest", "number", a, 1)) {exit(1)}
+    if (!checkfunctype("lowest", "number", b, 2)) {exit(1)}
+    return a < b ? a : b
+  }
+
+  function modf(num=0) {
+    if (!checkfunctype("modf", "number", num, 1)) {exit(1)}
+    inty=float(int(num))
+    remainder=float(num) - inty
+    remainder=float(sprintf("%.15f", remainder))
+    return [inty, remainder]
+  }
+
+  function pow(num=1, power=1) {
+    if (!checkfunctype("pow", "number", num, 1)) {exit(1)}
+    if (!checkfunctype("pow", "number", power, 1)) {exit(1)}
+    return float(num ** power)
+  }
+
+  function pow10(x=0) {
+    if (!checkfunctype("pow10", "integer", x, 1)) {exit(1)}
+    return float(10**x)
+  }
+
+  function radians(Degrees) {
+    if (!checkfunctype("radians", "number", Degrees, 1)) {exit(1)}
+    return Degrees * (PI / 180)
+  }
+
+  function round(rnum=0, fp=0) {
+    if (!checkfunctype("round", "number", rnum, 1)) {exit(1)}
+    if (!checkfunctype("round", "integer", fp, 1)) {exit(1)}
+    rnum=string(rnum)
+    if (!contains(rnum, ".")) {rnum=rnum + ".0"}
+    cmd="sprintf(\"%." + string(fp) + "f\", " + rnum + ")"
+    return float(eval(cmd))
+  }
+
+  function trunc(Float) {
+    if (!checkfunctype("trunc", "number", Float, 1)) {exit(1)}
+    return float(int(Float))
+  }
+
+  function object.round() {
+    return round(self)
+  }
+
+  if (INCLUDE["USEMETHODS"]) {
+    function integer.isprime() {
+      return isprime(self)
     }
 
-    function ceil(Value) {
-        if (!checkfunctype("ceil", "number", Value, 1)) {exit(1)}
-        return (Value > int(Value)) ? trunc(Value) + 1 : trunc(Value)
+    function integer.factorial() {
+      return factorial(self)
     }
 
-    function degrees(Radian) {
-        if (!checkfunctype("degrees", "number", Radian, 1)) {exit(1)}
-        return Radian * (180/PI)
+    function object.degrees() {
+      return degrees(self)
     }
 
-    function dim(X=0,Y=0) {
-        if (!checkfunctype("dim", "number", X, 1)) {exit(1)}
-        if (!checkfunctype("dim", "number", Y, 2)) {exit(1)}
-        V=float(X)-float(Y)
-        return V < 0 ? float(0) : V
+    function object.radians() {
+      return radians(self)
     }
 
-    function exp(X=0) {
-    	if (!checkfunctype("exp", "number", X, 1)) {exit(1)}
-        return float(E**X)
+    function object.pow(power) {
+      return pow(self, power)
     }
 
-    function exp2(X=0) {
-        if (!checkfunctype("exp2", "number", X, 1)) {exit(1)}
-        return float(2.0**X)
+    function float.trunc() {
+      return trunc(self)
     }
 
-    function expm1(X=0) {
-        if (!checkfunctype("expm1", "number", X, 1)) {exit(1)}
-        return E**float(X)-1
+    function object.exp() {
+      return exp(self)
     }
 
-    function factorial(Number=0) {
-        if (!checkfunctype("factorial", "integer", Number, 1)) {exit(1)}
-        Fact=(Number == 0) ? 1 : product(1..Number)
-        return Fact
+    function object.dim(y=0) {
+      return dim(self,y)
     }
 
-    function floor(Value) {
-        if (!checkfunctype("floor", "number", Value, 1)) {exit(1)}
-        if  (Value < 0) {
-            return (int(Value) > Value) ? trunc(Value)-1 : trunc(Value);
-        }
-        return trunc(Value)
+    function object.exp2() {
+      return exp2(self)
     }
 
-    function fmod(n=0,d=0) {
-        if (!checkfunctype("fmod", "number", n, 1)) {exit(1)}
-        if (!checkfunctype("fmod", "number", d, 2)) {exit(1)}
-	    if (d == 0) {
-	        println("Error calling `fmod`: Error: argument #2 Division by zero")
-	        exit(1)
-	    }
-        tq=trunc(n/d)
-        return float(sprintf("%.15f", n-tq*d))
+    function object.expm1() {
+      return expm1(self)
     }
 
-    function gcd(Dividend, Divisor) {
-        if (!checkfunctype("gcd", "integer", Dividend, 1)) {exit(1)}
-        if (!checkfunctype("gcd", "integer", Divisor, 2)) {exit(1)}
-	    if (Dividend == 0 && Divisor == 0) {return 0}
-        Remainder=1
-        while (Remainder != 0) {
-            Remainder=Dividend % Divisor
-            Dividend=Divisor
-            Divisor=Remainder
-        }
-        return Dividend
+    function object.pow10() {
+      return pow10(self)
     }
 
-    function highest(A, B) {
-        if (!checkfunctype("highest", "number", A, 1)) {exit(1)}
-        if (!checkfunctype("highest", "number", B, 2)) {exit(1)}
-        return A > B ? A : B
+    function object.modf() {
+      return modf(self)
     }
 
-    function hypot(p, q) {
-        if (!checkfunctype("hypot", "number", p, 1)) {exit(1)}
-        if (!checkfunctype("hypot", "number", q, 2)) {exit(1)}
-        return sqrt(p ** 2 + q ** 2)
+    function object.ceil() {
+      return ceil(self)
     }
-
-    function isprime(n=0) {
-        if (!checkfunctype("isprime", "integer", n, 1)) {exit(1)}
-        i=2
-        if (n < 2) {return false}
-        while (i <= n/2) {
-            if (n % i == 0) {return false}
-            i++
-        }
-        return true
-    }
-
-    function lcm(num1, num2) {
-        if (!checkfunctype("lcm", "integer", num1, 1)) {exit(1)}
-        if (!checkfunctype("lcm", "integer", num2, 2)) {exit(1)}
-        return (num1 * num2) / gcd(num1, num2)
-    }
-
-    function lowest(a, b) {
-        if (!checkfunctype("lowest", "number", a, 1)) {exit(1)}
-        if (!checkfunctype("lowest", "number", b, 2)) {exit(1)}
-        return a < b ? a : b
-    }
-
-    function modf(num=0) {
-        if (!checkfunctype("modf", "number", num, 1)) {exit(1)}
-        inty=float(int(num))
-        remainder=float(num) - inty
-        remainder=float(sprintf("%.15f", remainder))
-        return [inty, remainder]
-    }
-
-    function pow(num=1, power=1) {
-        if (!checkfunctype("pow", "number", num, 1)) {exit(1)}
-        if (!checkfunctype("pow", "number", power, 1)) {exit(1)}
-        return float(num ** power)
-    }
-
-    function pow10(x=0) {
-        if (!checkfunctype("pow10", "integer", x, 1)) {exit(1)}
-        return float(10**x)
-    }
-
-    function radians(Degrees) {
-        if (!checkfunctype("radians", "number", Degrees, 1)) {exit(1)}
-        return Degrees * (PI / 180)
-    }
-
-    function round(rnum=0, fp=0) {
-        if (!checkfunctype("round", "number", rnum, 1)) {exit(1)}
-        if (!checkfunctype("round", "integer", fp, 1)) {exit(1)}
-        rnum=string(rnum)
-        if (!contains(rnum, ".")) {rnum=rnum + ".0"}
-        cmd="sprintf(\"%." + string(fp) + "f\", " + rnum + ")"
-        return float(eval(cmd))
-    }
-
-    function trunc(Float) {
-        if (!checkfunctype("trunc", "number", Float, 1)) {exit(1)}
-        return float(int(Float))
-    }
-
-    function object.round() {
-        return round(self)
-    }
-
-    if (INCLUDE["USEMETHODS"]) {
-        function integer.isprime() {
-            return isprime(self)
-        }
-
-        function integer.factorial() {
-            return factorial(self)
-        }
-
-        function object.degrees() {
-            return degrees(self)
-        }
-
-        function object.radians() {
-            return radians(self)
-        }
-
-        function object.pow(power) {
-            return pow(self, power)
-        }
-
-        function float.trunc() {
-            return trunc(self)
-        }
-
-        function object.exp() {
-            return exp(self)
-        }
-
-        function object.dim(y=0) {
-            return dim(self,y)
-        }
-
-        function object.exp2() {
-            return exp2(self)
-        }
-
-        function object.expm1() {
-            return expm1(self)
-        }
-
-        function object.pow10() {
-            return pow10(self)
-        }
-
-        function object.modf() {
-            return modf(self)
-        }
-
-        function object.ceil() {
-            return ceil(self)
-        }
-    }
+  }
 }
 

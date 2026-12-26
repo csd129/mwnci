@@ -17,6 +17,9 @@ func SplitCsv(args ...object.Object) object.Object {
 	}
 	Separator := ","
 	s := args[0].(*object.String).Value
+	if len(s) < 1 {
+		return newError("ContentError: CSV string contains no data")
+	}
 	if len(args) == 2 {
 		Separator = args[1].(*object.String).Value
 	}
@@ -34,8 +37,8 @@ func SplitCsv(args ...object.Object) object.Object {
 			Sub[I] = &object.String{Value: D}
 		}
 		pushlist := &object.Array{Elements: Sub}
-		foo := pushlist.Copy()
-		Main[i] = foo
+		//		foo := pushlist.Copy()
+		Main[i] = pushlist.Copy()
 	}
 
 	return &object.Array{Elements: Main}

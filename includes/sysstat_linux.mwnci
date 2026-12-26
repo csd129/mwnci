@@ -1,101 +1,101 @@
 if (!INCLUDE["SYSSTATLINUX"]) {
-    set(INCLUDE, "SYSSTATLINUX", true)
+  set(INCLUDE, "SYSSTATLINUX", true)
 
-    function mpstat() {
-        Mpstat=system("mpstat -P ALL -o JSON")
-        Json=eval(Mpstat)
-        Cpu_Hash={}
-        Load=Json["sysstat"]["hosts"][0]["statistics"][0]["cpu-load"]
-        foreach n in Load {
-            busy=sprintf("%.2f", 100.00 - float(n["idle"]))
-            key=n["cpu"]
-            line_data=delete(n,"cpu")
-            set(line_data, "busy", float(busy))
-            set(Cpu_Hash, key, line_data)
-        }
-        return Cpu_Hash
+  function mpstat() {
+    Mpstat=system("mpstat -P ALL -o JSON")
+    Json=eval(Mpstat)
+    Cpu_Hash={}
+    Load=Json["sysstat"]["hosts"][0]["statistics"][0]["cpu-load"]
+    foreach n in Load {
+      busy=sprintf("%.2f", 100.00 - float(n["idle"]))
+      key=n["cpu"]
+      line_data=delete(n,"cpu")
+      set(line_data, "busy", float(busy))
+      set(Cpu_Hash, key, line_data)
     }
+    return Cpu_Hash
+  }
 
-    function iostat() {
-        Io_Hash={}
-        Iostat=system("iostat -p ALL -o JSON")
-        Iostat=replaceall(Iostat, "/", "")
-        Json=eval(Iostat)
-        Disks=Json["sysstat"]["hosts"][0]["statistics"][0]["disk"]
-        foreach Disk in Disks {
-            Key=Disk["disk_device"]
-            line_data=delete(Disk, "disk_device")
-             if (!contains(Key, "ram") && !contains(Key, "loop")) {
-                 set(Io_Hash, Key, line_data)
-            }
-        }
-        return Io_Hash
+  function iostat() {
+    Io_Hash={}
+    Iostat=system("iostat -p ALL -o JSON")
+    Iostat=replaceall(Iostat, "/", "")
+    Json=eval(Iostat)
+    Disks=Json["sysstat"]["hosts"][0]["statistics"][0]["disk"]
+    foreach Disk in Disks {
+      Key=Disk["disk_device"]
+      line_data=delete(Disk, "disk_device")
+       if (!contains(Key, "ram") && !contains(Key, "loop")) {
+         set(Io_Hash, Key, line_data)
+      }
     }
+    return Io_Hash
+  }
 
-    function pidstat(opts="") {
-        if (!checkfunctype("pidstat", "string", opts, 1)) {exit(1)}
-        CMD="pidstat -l"
-        if (len(opts) > 0) {
-            CMD=CMD + " -C " + opts
-        }
-        ProcessLine=trim(system(CMD))
-        ProcessLine=shift(split(ProcessLine, "\n"), 3)
-        pid_hash={}
-        foreach line in ProcessLine {
-            sline=fields(line)
-            pid=sline[2]
-            temp_hash={
-                "uid": int(sline[1]),
-                "pc_usr": float(sline[3]),
-                "pc_sys": float(sline[4]),
-                "pc_guest": float(sline[5]),
-                "pc_wait": float(sline[6]),
-                "pc_cpu": float(sline[7]),
-                "cpu": int(sline[8]),
-                "cmd": sline[9]
-            }
-            set(pid_hash, int(pid), temp_hash)
-        }
-        return pid_hash
+  function pidstat(opts="") {
+    if (!checkfunctype("pidstat", "string", opts, 1)) {exit(1)}
+    CMD="pidstat -l"
+    if (len(opts) > 0) {
+      CMD=CMD + " -C " + opts
     }
-
-    function sndev(iface="") {
-        if (!checkfunctype("sndev", "string", iface, 1)) {exit(1)}
-        Result=split(stac(system("sar -n DEV")), "\n")
-        Data=[]
-        foreach Line in Result {
-            if (Line ~= /^[0-9][0-9]:/ ) {
-                if (!match("IFACE", Line) && !match("RESTART", Line)) {
-                    SInterface=fields(Line)
-                    if (match("[AP]M", SInterface[1])) {SInterface=delete(SInterface, 1)}
-                        push(Data, SInterface)
-                }
-            }
-        }
-        Iface_Hash={}
-        if (len(Data) == 0) {
-            return Iface_Hash
-        }
-        CurrentTime=Data[0][0]
-        foreach Line in Data {
-            if (Line[0] == CurrentTime) {
-                TempHash={
-                    "rxpcks": float(Line[2]), "txpcks": float(Line[3]),
-                    "rxkbs": float(Line[4]), "txkbs": float(Line[5]),
-                    "rxcmps": float(Line[6]),"txcmps": float(Line[7]),
-                    "rxmcsts": float(Line[8])
-                    }
-
-                if (len(Line) == 10) {
-                    set(TempHash, "ifutil", float(Line[9]))
-                }
-                set(Iface_Hash, Line[1], TempHash)
-            }
-        }
-        if (len(iface) == 0) {
-            return Iface_Hash
-        } else {
-            return {iface: Iface_Hash[iface]}
-        }
+    ProcessLine=trim(system(CMD))
+    ProcessLine=shift(split(ProcessLine, "\n"), 3)
+    pid_hash={}
+    foreach line in ProcessLine {
+      sline=fields(line)
+      pid=sline[2]
+      temp_hash={
+        "uid": int(sline[1]),
+        "pc_usr": float(sline[3]),
+        "pc_sys": float(sline[4]),
+        "pc_guest": float(sline[5]),
+        "pc_wait": float(sline[6]),
+        "pc_cpu": float(sline[7]),
+        "cpu": int(sline[8]),
+        "cmd": sline[9]
+      }
+      set(pid_hash, int(pid), temp_hash)
     }
+    return pid_hash
+  }
+
+  function sndev(iface="") {
+    if (!checkfunctype("sndev", "string", iface, 1)) {exit(1)}
+    Result=split(stac(system("sar -n DEV")), "\n")
+    Data=[]
+    foreach Line in Result {
+      if (Line ~= /^[0-9][0-9]:/ ) {
+        if (!match("IFACE", Line) && !match("RESTART", Line)) {
+          SInterface=fields(Line)
+          if (match("[AP]M", SInterface[1])) {SInterface=delete(SInterface, 1)}
+            push(Data, SInterface)
+        }
+      }
+    }
+    Iface_Hash={}
+    if (len(Data) == 0) {
+      return Iface_Hash
+    }
+    CurrentTime=Data[0][0]
+    foreach Line in Data {
+      if (Line[0] == CurrentTime) {
+        TempHash={
+          "rxpcks": float(Line[2]), "txpcks": float(Line[3]),
+          "rxkbs": float(Line[4]), "txkbs": float(Line[5]),
+          "rxcmps": float(Line[6]),"txcmps": float(Line[7]),
+          "rxmcsts": float(Line[8])
+          }
+
+        if (len(Line) == 10) {
+          set(TempHash, "ifutil", float(Line[9]))
+        }
+        set(Iface_Hash, Line[1], TempHash)
+      }
+    }
+    if (len(iface) == 0) {
+      return Iface_Hash
+    } else {
+      return {iface: Iface_Hash[iface]}
+    }
+  }
 }

@@ -1,180 +1,179 @@
 if (!INCLUDE["OSDARWIN"]) {
-    set(INCLUDE, "OSDARWIN", true)
-    if (!INCLUDE["MATH"]) {include("math")}
-    
-    function osrelease() {
-        OsrHash={
-            "name": null,
-            "version": null,
-            "id": null,
-            "id_like": ["darwin", "bsd"],
-            "version_codename": null,
-            "version_id": null,
-            "pretty_name": null,
-            "ansi_color": null,
-            "cpe_name": null,
-            "build_id": null,
-            "variant": null,
-            "variant_id": null,
-            "logo": null
-        }
-        UrlHash={
-            "home": "https://apple.com",
-            "documentation": null,
-            "support": ["https:/support.apple.com", "https://discussions.apple.com"],
-            "bug_report": "https://www.apple.com/feedback.com",
-            "privacy_policy": ["https://www.apple.com/privacy", "https://www.apple.com/legal/privacy"]
-        }
-        Uname=uname()
-        Version=trim(system("sw_vers -productVersion"))
-        Build=trim(system("sw_vers -buildVersion"))
-        PName=trim(system("sw_vers -ProductName"))
-        CPE="cpe:2.3:o:apple:" + tolower(PName) + ":" + Version
-        set(OsrHash, "cpe_name", CPE)
-        set(OsrHash, "id", PName)
-        set(OsrHash, "name", Uname["nodename"])
-        set(OsrHash, "version_id", Uname["release"])
-        set(OsrHash, "version", Version)
-        set(OsrHash, "build_id", Build)
-        set(OsrHash, "urls", UrlHash)
-        return OsrHash
+  set(INCLUDE, "OSDARWIN", true)
+  if (!INCLUDE["MATH"]) {include("math")}
+  
+  function osrelease() {
+    OsrHash={
+      "name": null,
+      "version": null,
+      "id": null,
+      "id_like": ["darwin", "bsd"],
+      "version_codename": null,
+      "version_id": null,
+      "pretty_name": null,
+      "ansi_color": null,
+      "cpe_name": null,
+      "build_id": null,
+      "variant": null,
+      "variant_id": null,
+      "logo": null
     }
-
-    function vm_stat2hash() {
-        Out=system("vm_stat")
-        Hash={}
-        Lines=shift(split(Out, "\n"))
-        foreach Line in Lines {
-            SLine=split(Line, ":")
-            if (SLine) {
-                Key=trim(SLine[0])
-                Key=trim(Key, "\"")
-                Key=replaceall(Key, " ", "_")
-                Key=replaceall(Key, "-", "_")
-                Value=trim(SLine[1])
-                Value=int(trimprefix(Value, "."))
-                set(Hash, tolower(Key), Value)
-            }
-        }
-        return Hash
+    UrlHash={
+      "home": "https://apple.com",
+      "documentation": null,
+      "support": ["https:/support.apple.com", "https://discussions.apple.com"],
+      "bug_report": "https://www.apple.com/feedback.com",
+      "privacy_policy": ["https://www.apple.com/privacy", "https://www.apple.com/legal/privacy"]
     }
+    Uname=uname()
+    Version=trim(system("sw_vers -productVersion"))
+    Build=trim(system("sw_vers -buildVersion"))
+    PName=trim(system("sw_vers -ProductName"))
+    CPE="cpe:2.3:o:apple:" + tolower(PName) + ":" + Version
+    set(OsrHash, "cpe_name", CPE)
+    set(OsrHash, "id", PName)
+    set(OsrHash, "name", Uname["nodename"])
+    set(OsrHash, "version_id", Uname["release"])
+    set(OsrHash, "version", Version)
+    set(OsrHash, "build_id", Build)
+    set(OsrHash, "urls", UrlHash)
+    return OsrHash
+  }
 
-    function vmstat() {
-        StateArray=[]
-	R=int(trim(system("ps axo state | grep -c R; exit 0")))
-	U=int(trim(system("ps axo state | grep -c U; exit 0")))
-        Procs={"Block": U, "Run": R}
-	CPUs=getcpu("all")
-	Mem=memstat()
-	Vmst=vm_stat2hash()
-	CPU={"User": round(CPUs["user"]), "Sys": round(CPUs["system"]), "Idle": 100 - (round(CPUs["user"] + (CPUs["system"]))), "Wait": CPUs["iowait"], "Guest": CPUs["guest"], "Steal": CPUs["steal"]}
-	MEM={"Swap": Mem["swaptotal"], "Free": Mem["available"], "Cache": Mem["cached"], "Buff": Mem["buffers"]}
-	Swap={"SwapIn": Vmst["swapins"], "SwapTo": Vmst["swapouts"]}
-        Vmstat={"CPU": CPU, "Procs": Procs, "Memory": MEM, "Swap": Swap}
-        return Vmstat
+  function vm_stat2hash() {
+    Out=system("vm_stat")
+    Hash={}
+    Lines=shift(split(Out, "\n"))
+    foreach Line in Lines {
+      SLine=split(Line, ":")
+      if (SLine) {
+        Key=trim(SLine[0])
+        Key=trim(Key, "\"")
+        Key=replaceall(Key, " ", "_")
+        Key=replaceall(Key, "-", "_")
+        Value=trim(SLine[1])
+        Value=int(trimprefix(Value, "."))
+        set(Hash, tolower(Key), Value)
+      }
     }
+    return Hash
+  }
 
-    function df(Fs="") {
-        if (!checkfunctype("df", "string", Fs, 1)) {exit(1)}
-        DiskHash={}
-        Cmd="df -k"
-        if (len(Fs) != 0) {
-            if (isexist(Fs)) {
-                Cmd=Cmd + " " + Fs
-            } else {
-                return DiskHash
-            }
-        }
-        Mounted=shift(split(system(Cmd),"\n"))
-        Length=len(Mounted)-1
-        Count=0
-        while (Count <= Length) {
-            Entry=Mounted[Count]
-            Next=Mounted[Count+1]
-            if (len(Entry) > 0) {
-                SplitLine=fields(Entry)
+  function vmstat() {
+    StateArray=[]
+    R=int(trim(system("ps axo state | grep -c R; exit 0")))
+    U=int(trim(system("ps axo state | grep -c U; exit 0")))
+    Procs={"Block": U, "Run": R}
+    CPUs=getcpu("all")
+    Mem=memstat()
+    Vmst=vm_stat2hash()
+    CPU={"User": round(CPUs["user"]), "Sys": round(CPUs["system"]), "Idle": 100 - (round(CPUs["user"] + (CPUs["system"]))), "Wait": CPUs["iowait"], "Guest": CPUs["guest"], "Steal": CPUs["steal"]}
+    MEM={"Swap": Mem["swaptotal"], "Free": Mem["available"], "Cache": Mem["cached"], "Buff": Mem["buffers"]}
+    Swap={"SwapIn": Vmst["swapins"], "SwapTo": Vmst["swapouts"]}
+    Vmstat={"CPU": CPU, "Procs": Procs, "Memory": MEM, "Swap": Swap}
+    return Vmstat
+  }
+
+  function df(Fs="") {
+    if (!checkfunctype("df", "string", Fs, 1)) {exit(1)}
+    DiskHash={}
+    Cmd="df -k"
+    if (len(Fs) != 0) {
+      if (isexist(Fs)) {
+        Cmd=Cmd + " " + Fs
+      } else {
+        return DiskHash
+      }
+    }
+    Mounted=shift(split(system(Cmd),"\n"))
+    Length=len(Mounted)-1
+    Count=0
+    while (Count <= Length) {
+      Entry=Mounted[Count]
+      Next=Mounted[Count+1]
+      if (len(Entry) > 0) {
+        SplitLine=fields(Entry)
 //
 // check for long mount length.. Disk info will be on line Count + 1
 //
-                if (len(SplitLine) == 1) {
-                    NSplitLine=fields(Next)
-                    SplitLine=extend(SplitLine, NSplitLine)
-                    Count++
-                }
-
-                if (contains(SplitLine[0], "/")) {
-                    PercentUsed=int(trimsuffix(SplitLine[4], "%"))
-                    PercentFree=100 - PercentUsed
-                    TempHash={"blocks": int(SplitLine[1]), "used": int(SplitLine[2]), "available": int(SplitLine[3]), "usedperc": PercentUsed, "freeperc": PercentFree, "mount": SplitLine[8]}
-                    set(DiskHash, SplitLine[0], TempHash)
-                }
-            }
-            Count++
+        if (len(SplitLine) == 1) {
+          NSplitLine=fields(Next)
+          SplitLine=extend(SplitLine, NSplitLine)
+          Count++
         }
-        return DiskHash
+
+        if (contains(SplitLine[0], "/")) {
+          PercentUsed=int(trimsuffix(SplitLine[4], "%"))
+          PercentFree=100 - PercentUsed
+          TempHash={"blocks": int(SplitLine[1]), "used": int(SplitLine[2]), "available": int(SplitLine[3]), "usedperc": PercentUsed, "freeperc": PercentFree, "mount": SplitLine[8]}
+          set(DiskHash, SplitLine[0], TempHash)
+        }
+      }
+      Count++
+    }
+    return DiskHash
+  }
+
+  function sysctl(Needle="") {
+    if (len(Needle) == 0) {
+      CMD="sysctl -ea 2>/dev/null; exit 0"
+    } else {
+      CMD="sysctl -e " + Needle + " 2>/dev/null; exit 0"
     }
 
-    function sysctl(Needle="") {
-        if (len(Needle) == 0) {
-            CMD="sysctl -ea 2>/dev/null; exit 0"
+    Data=split(trim(system(CMD)), "\n")
+    SysctlHash={}
+    foreach Line in Data {
+      Line=replace(Line,"=", " = ", 1)
+      Line=replaceall(Line, "high water", "high_water")
+      SLine=cut(Line, " = ")
+      Key=SLine[0]
+      Value=trim(SLine[1])
+      if (len(Value) > 0) {
+        if (isnum(Value)) {
+          if (len(Value) < 20) {
+            Value=int(Value)
+           }
         } else {
-            CMD="sysctl -e " + Needle + " 2>/dev/null; exit 0"
-        }
-
-        Data=split(trim(system(CMD)), "\n")
-        SysctlHash={}
-        foreach Line in Data {
-            Line=replace(Line,"=", " = ", 1)
-            Line=replaceall(Line, "high water", "high_water")
-            SLine=cut(Line, " = ")
-            Key=SLine[0]
-            Value=trim(SLine[1])
-            if (len(Value) > 0) {
-                if (isnum(Value)) {
-                    if (len(Value) < 20) {
-                        Value=int(Value)
-                   }
-                } else {
-                    Split=split(Value, " ")
-                    Rem=join(Split, "")
-                    if (isnum(Rem)) {
-                        Value=int(Split)
-                    }
-                    if (type(Value) == "string") {
-                        if (hasprefix(Value, "{")) {
-                            if(!contains(Value, "=")) {
-                                Value=trimprefix(Value, "{ ")
-                                Value=fields(trim(trimsuffix(Value, " }")))
-                                Value=float(Value)
-                            } else {
-                                RBrace=index(Value, "}")
-                                Hashy=substr(Value, 2, RBrace-2)
-                                Text=trim(substr(Value, RBrace+1, len(Value)))
-                                Hashy=replaceall(Hashy, " = ", "=")
-                                Hashy=replaceall(Hashy, ",",  " ")
-                                Hashy=fields(Hashy)
-                                Hash={}
-                                Val=[]
-                                foreach Entry in Hashy {
-                                    Entry=split(Entry, "=")
-                                    HKey=Entry[0]
-                                    HVal=int(Entry[1])
-                                    set(Hash, HKey, HVal)
-                                }
-                                push(Val, Hash)
-                                push(Val, Text)
-                                Value=copy(Val)
-                            }
-                        }
-                    }
+          Split=split(Value, " ")
+          Rem=join(Split, "")
+          if (isnum(Rem)) {
+            Value=int(Split)
+          }
+          if (type(Value) == "string") {
+            if (hasprefix(Value, "{")) {
+              if(!contains(Value, "=")) {
+                Value=trimprefix(Value, "{ ")
+                Value=fields(trim(trimsuffix(Value, " }")))
+                Value=float(Value)
+              } else {
+                RBrace=index(Value, "}")
+                Hashy=substr(Value, 2, RBrace-2)
+                Text=trim(substr(Value, RBrace+1, len(Value)))
+                Hashy=replaceall(Hashy, " = ", "=")
+                Hashy=replaceall(Hashy, ",",  " ")
+                Hashy=fields(Hashy)
+                Hash={}
+                Val=[]
+                foreach Entry in Hashy {
+                  Entry=split(Entry, "=")
+                  HKey=Entry[0]
+                  HVal=int(Entry[1])
+                  set(Hash, HKey, HVal)
                 }
+                push(Val, Hash)
+                push(Val, Text)
+                Value=copy(Val)
+              }
             }
-            set(SysctlHash,Key, Value)
+          }
         }
-        if (len(Needle) > 0) {
-            return SysctlHash[Needle]
-        }
-        return SysctlHash
+      }
+      set(SysctlHash,Key, Value)
     }
-
+    if (len(Needle) > 0) {
+      return SysctlHash[Needle]
+    }
+    return SysctlHash
+  }
 }

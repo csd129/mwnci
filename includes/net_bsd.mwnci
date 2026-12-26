@@ -1,109 +1,109 @@
 if (!INCLUDE["NETBSD"]) {
-    INCLUDE=set(INCLUDE, "NETBSD", true)
+  INCLUDE=set(INCLUDE, "NETBSD", true)
 
-    function netstat() {
-        NetArray=[]
-        CMD="netstat -an | egrep \"^tcp|^udp\""
-        data=split(trim(system(CMD)), "\n")
-        foreach Line in data {
-            SLine=fields(Line)
-            if (SLine[5] == null) {SLine=push(SLine,"")}
-            foreach n in [3,4] {
-                Temp=reverse(SLine[n])
-                SLine=set(SLine, n, reverse(replace(Temp, ".", ":", 1)))
-                if (match("4", SLine[0])) {
-                    if (contains(SLine[n], "*")) {
-                        Temp=SLine[n]
-                        SLine=set(SLine, n, replace(Temp, "*:", "0.0.0.0:", 1))
-                    }
-                }
-                if (match("6", SLine[0])) {
-                    if (contains(SLine[n], "*")) {
-                        Temp=SLine[n]
-                        SLine=set(SLine, n, replace(Temp, "*:", ":::", 1))
-                    }
-                }
-            }
-            TempArray=[SLine[0], SLine[3], SLine[4], SLine[5]]
-            push(NetArray, TempArray)
+  function netstat() {
+    NetArray=[]
+    CMD="netstat -an | egrep \"^tcp|^udp\""
+    data=split(trim(system(CMD)), "\n")
+    foreach Line in data {
+      SLine=fields(Line)
+      if (SLine[5] == null) {SLine=push(SLine,"")}
+      foreach n in [3,4] {
+        Temp=reverse(SLine[n])
+        SLine=set(SLine, n, reverse(replace(Temp, ".", ":", 1)))
+        if (match("4", SLine[0])) {
+          if (contains(SLine[n], "*")) {
+            Temp=SLine[n]
+            SLine=set(SLine, n, replace(Temp, "*:", "0.0.0.0:", 1))
+          }
         }
-        return NetArray
-    }
-
-    function route() {
-        RouteArray=[]
-        Data=split(trim(system("netstat -nr")), "\n")
-        foreach Line in Data {
-            if (Line !~ /^$|^[A-Z]/ ) {
-                SLine=fields(Line)
-                if (SLine[0] == "default") {
-                    SLine=set(SLine, 0, "0.0.0.0")
-                }
-                TempHash={"destination": SLine[0], "gateway": SLine[1], "flags": SLine[2], "iface": SLine[len(SLine)-1]}
-                push(RouteArray, TempHash)
-            }
+        if (match("6", SLine[0])) {
+          if (contains(SLine[n], "*")) {
+            Temp=SLine[n]
+            SLine=set(SLine, n, replace(Temp, "*:", ":::", 1))
+          }
         }
-        return RouteArray
+      }
+      TempArray=[SLine[0], SLine[3], SLine[4], SLine[5]]
+      push(NetArray, TempArray)
     }
+    return NetArray
+  }
 
-    if (contains(OS, "bsd")) {
+  function route() {
+    RouteArray=[]
+    Data=split(trim(system("netstat -nr")), "\n")
+    foreach Line in Data {
+      if (Line !~ /^$|^[A-Z]/ ) {
+        SLine=fields(Line)
+        if (SLine[0] == "default") {
+          SLine=set(SLine, 0, "0.0.0.0")
+        }
+        TempHash={"destination": SLine[0], "gateway": SLine[1], "flags": SLine[2], "iface": SLine[len(SLine)-1]}
+        push(RouteArray, TempHash)
+      }
+    }
+    return RouteArray
+  }
+
+  if (contains(OS, "bsd")) {
     function nettrans(Nic="") {
-        TransHash={}
-        Data=split(trim(system("netstat -idb")), "\n")
-        foreach Line in Data {
-            SLine=fields(Line)
-            if (SLine[2] ~= /Link/ ) {
-                if (SLine[0] !~ /^re/ ) {
-                    Iface=SLine[0]
-                    Rxok=SLine[4]
-                    Rxerr=SLine[5]
-                    Rxdrp=SLine[6]
-                    Txok=SLine[8]
-                    Txerr=SLine[9]
-                    Txdrp=SLine[12]
-                    DataHash={"RX-OK": int(Rxok), "RX-ERR": int(Rxerr), "RX-DRP": int(Rxdrp), "TX-OK": int(Txok), "TX-ERR": int(Txerr), "TX-DRP": int(Txdrp)}
-                    TransHash=set(TransHash, Iface, DataHash)
-                }
-            }
+      TransHash={}
+      Data=split(trim(system("netstat -idb")), "\n")
+      foreach Line in Data {
+        SLine=fields(Line)
+        if (SLine[2] ~= /Link/ ) {
+          if (SLine[0] !~ /^re/ ) {
+            Iface=SLine[0]
+            Rxok=SLine[4]
+            Rxerr=SLine[5]
+            Rxdrp=SLine[6]
+            Txok=SLine[8]
+            Txerr=SLine[9]
+            Txdrp=SLine[12]
+            DataHash={"RX-OK": int(Rxok), "RX-ERR": int(Rxerr), "RX-DRP": int(Rxdrp), "TX-OK": int(Txok), "TX-ERR": int(Txerr), "TX-DRP": int(Txdrp)}
+            TransHash=set(TransHash, Iface, DataHash)
+          }
         }
-        if (Nic != "") {
-            Output=TransHash[Nic]
-            if (Output) {
-                Output=set(Output, "Iface", Nic)
-                return Output
-            }
-        } else {
-            return TransHash
+      }
+      if (Nic != "") {
+        Output=TransHash[Nic]
+        if (Output) {
+          Output=set(Output, "Iface", Nic)
+          return Output
         }
-    }
-    }
-    if (contains(OS, "darwin")) {
-    function nettrans(Nic="") {
-        TransHash={}
-        Data=shift(split(trim(system("netstat -idb")), "\n"))
-        foreach Line in Data {
-            Sline=fields(Line)
-            Len=len(Sline)-1
-            if (Sline[Len] != "-") {
-                Iface=Sline[0]
-                Ipkts=int(Sline[Len-7])
-                Ierrs=int(Sline[Len-6])
-                Opkts=int(Sline[Len-4])
-                Oerrs=int(Sline[Len-3])
-                Coll=int(Sline[Len-1])
-                Drop=int(Sline[Len])
-                DataHash={"ipkts": Ipkts, "ierrs": Ierrs, "opkts": Opkts, "oerrs": Oerrs, "coll": Coll, "drop": Drop}
-                set(TransHash, Iface, DataHash)
-            }
-        }
-        if (Nic != "") {
-            Output=TransHash[Nic]
-            if (Output) {
-                set(Output, "iface", Nic)
-                return Output
-            }
-        }
+      } else {
         return TransHash
+      }
     }
+  }
+  if (contains(OS, "darwin")) {
+    function nettrans(Nic="") {
+      TransHash={}
+      Data=shift(split(trim(system("netstat -idb")), "\n"))
+      foreach Line in Data {
+        Sline=fields(Line)
+        Len=len(Sline)-1
+        if (Sline[Len] != "-") {
+          Iface=Sline[0]
+          Ipkts=int(Sline[Len-7])
+          Ierrs=int(Sline[Len-6])
+          Opkts=int(Sline[Len-4])
+          Oerrs=int(Sline[Len-3])
+          Coll=int(Sline[Len-1])
+          Drop=int(Sline[Len])
+          DataHash={"ipkts": Ipkts, "ierrs": Ierrs, "opkts": Opkts, "oerrs": Oerrs, "coll": Coll, "drop": Drop}
+          set(TransHash, Iface, DataHash)
+        }
+      }
+      if (Nic != "") {
+        Output=TransHash[Nic]
+        if (Output) {
+          set(Output, "iface", Nic)
+          return Output
+        }
+      }
+      return TransHash
     }
+  }
 }

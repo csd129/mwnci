@@ -1,125 +1,125 @@
 if (!INCLUDE["GRP"]) {
-    set(INCLUDE, "GRP", true)
+  set(INCLUDE, "GRP", true)
 
-    function getgrent(Group="") {
-        GROUP="/etc/group"
-        GroupArray=[]
-        FileArray=split(trim(cat(GROUP)), "\n")
-        foreach Line in FileArray {
-            GroupHash={}
-            Line=trim(Line)
-            if (Line[0] != "#") {
-                GroupInfo=split(trim(Line), ":")
-                if (GroupInfo) {
-                    if (len(GroupInfo[3]) > 0) {
-                        Members=split(GroupInfo[3], ",")
-                    } else {
-                        Members=[]
-                    }
-                    GroupHash={"Group": GroupInfo[0], "Password": GroupInfo[1], "Gid": int(GroupInfo[2]), "Members": Members}
-                    push(GroupArray, GroupHash)
-                }
-            }
+  function getgrent(Group="") {
+    GROUP="/etc/group"
+    GroupArray=[]
+    FileArray=split(trim(cat(GROUP)), "\n")
+    foreach Line in FileArray {
+      GroupHash={}
+      Line=trim(Line)
+      if (Line[0] != "#") {
+        GroupInfo=split(trim(Line), ":")
+        if (GroupInfo) {
+          if (len(GroupInfo[3]) > 0) {
+            Members=split(GroupInfo[3], ",")
+          } else {
+            Members=[]
+          }
+          GroupHash={"Group": GroupInfo[0], "Password": GroupInfo[1], "Gid": int(GroupInfo[2]), "Members": Members}
+          push(GroupArray, GroupHash)
         }
-        if (Group != "") {
-            foreach Entry in GroupArray {
-                if (Entry["Group"] == Group || Entry["Gid"] == Group) {
-                    return Entry
-                }
-            }
-            return {}
+      }
+    }
+    if (Group != "") {
+      foreach Entry in GroupArray {
+        if (Entry["Group"] == Group || Entry["Gid"] == Group) {
+          return Entry
         }
-        return GroupArray
+      }
+      return {}
+    }
+    return GroupArray
+  }
+
+  function groups(User="") {
+    if (!checkfunctype("groups", "string", User)) {exit(1)}
+    if (User == "") {User=whoami()}
+    GroupHash={}
+    Groups=getgroups(User)
+    foreach Group in Groups	{
+      set(GroupHash,getgrent(Group)["Group"], Group)
+    }
+    return GroupHash
+  }
+
+  // getgrgid() and getgrnam() are available for backward compatibility
+  // scripts coded with older versions of mwnci
+
+  function getgrgid(Gid=-1) {
+    if (!checkfunctype("getgrgid", "integer", Gid, 1)) {exit(1)}
+    if (Gid == -1) {
+      println("Error calling `getgrgid`: ERROR: TypeError: getgrgid() takes exactly 1 argument (0 given)")
+      exit(1)
+    }
+    return getgrent(Gid)
+  }
+
+  function getgrnam(Gname="") {
+    if (!checkfunctype("getgrnam", "string", Gname, 1)) {exit(1)}
+    if (Gname == "") {
+       println("Error calling `getgrnam`: ERROR: TypeError: getgrnam() takes exactly 1 argument (0 given)")
+       exit(1)
+    }
+    return getgrent(Gname)
+  }
+
+  function hashgrp() {
+    GrpHash={}
+    FH=open("/etc/group")
+    while (len(Line=FH.read()) != 0) {
+      Line=string(split(Line, "#")[0])
+      if (len(Line) > 0) {
+        SplitLine=split(trim(Line),":")
+        Members=string(SplitLine[3])
+        Members=(len(Members) > 0 ? split(Members,",") : [])
+        NewHash={"Gid": int(SplitLine[2]), "Members": Members}
+        set(GrpHash, SplitLine[0], NewHash)
+      }
+    }
+    return GrpHash
+  }
+
+  function getgroups(Username="") {
+    if (!checkfunctype("groups", "string", Username, 1)) {exit(1)}
+    GroupArray=[]
+    PASSWD="/etc/passwd"
+    GROUP="/etc/group"
+    if (Username == "") {
+      Username=whoami()
+    }
+    PWLine=regexp("^"+Username+":", PASSWD)
+    if (len(PWLine) == 0) {
+      return GroupArray
+    }
+    push(GroupArray, int(split(PWLine[0] ,":")[3]))
+    GrpData=regexp(Username, GROUP)
+    foreach Line in GrpData {
+      SLine=split(Line, ":")
+      GrGid=SLine[2]
+      Users=fields(replaceall(SLine[3],",", " "))
+      if (index(Users, Username) > -1) {
+        push(GroupArray, int(GrGid))
+      }
+    }
+    return usort(GroupArray)
+  }
+
+  if (INCLUDE["USEMETHODS"]) {
+    function string.groups() {
+      return groups(self)
     }
 
-    function groups(User="") {
-        if (!checkfunctype("groups", "string", User)) {exit(1)}
-        if (User == "") {User=whoami()}
-        GroupHash={}
-        Groups=getgroups(User)
-        foreach Group in Groups	{
-            set(GroupHash,getgrent(Group)["Group"], Group)
-        }
-        return GroupHash
+    function string.getgroups() {
+      return getgroups(self)
     }
 
-    // getgrgid() and getgrnam() are available for backward compatibility
-    // scripts coded with older versions of mwnci
-
-    function getgrgid(Gid=-1) {
-        if (!checkfunctype("getgrgid", "integer", Gid, 1)) {exit(1)}
-        if (Gid == -1) {
-            println("Error calling `getgrgid`: ERROR: TypeError: getgrgid() takes exactly 1 argument (0 given)")
-            exit(1)
-        }
-        return getgrent(Gid)
+    function integer.getgrgid() {
+      return getgrgid(self)
     }
 
-    function getgrnam(Gname="") {
-        if (!checkfunctype("getgrnam", "string", Gname, 1)) {exit(1)}
-        if (Gname == "") {
-           println("Error calling `getgrnam`: ERROR: TypeError: getgrnam() takes exactly 1 argument (0 given)")
-           exit(1)
-        }
-    	return getgrent(Gname)
+    function string.getgrnam() {
+      return getgrnam(self)
     }
-
-    function hashgrp() {
-        GrpHash={}
-        FH=open("/etc/group")
-        while (len(Line=FH.read()) != 0) {
-            Line=string(split(Line, "#")[0])
-            if (len(Line) > 0) {
-                SplitLine=split(trim(Line),":")
-                Members=string(SplitLine[3])
-                Members=(len(Members) > 0 ? split(Members,",") : [])
-                NewHash={"Gid": int(SplitLine[2]), "Members": Members}
-                set(GrpHash, SplitLine[0], NewHash)
-            }
-        }
-        return GrpHash
-    }
-
-    function getgroups(Username="") {
-        if (!checkfunctype("groups", "string", Username, 1)) {exit(1)}
-        GroupArray=[]
-        PASSWD="/etc/passwd"
-        GROUP="/etc/group"
-        if (Username == "") {
-            Username=whoami()
-        }
-        PWLine=regexp("^"+Username+":", PASSWD)
-        if (len(PWLine) == 0) {
-            return GroupArray
-        }
-        push(GroupArray, int(split(PWLine[0] ,":")[3]))
-        GrpData=regexp(Username, GROUP)
-        foreach Line in GrpData {
-            SLine=split(Line, ":")
-            GrGid=SLine[2]
-            Users=fields(replaceall(SLine[3],",", " "))
-            if (index(Users, Username) > -1) {
-                push(GroupArray, int(GrGid))
-            }
-        }
-        return usort(GroupArray)
-    }
-
-    if (INCLUDE["USEMETHODS"]) {
-        function string.groups() {
-            return groups(self)
-        }
-
-        function string.getgroups() {
-            return getgroups(self)
-        }
-
-        function integer.getgrgid() {
-            return getgrgid(self)
-        }
-
-        function string.getgrnam() {
-            return getgrnam(self)
-        }
-    }
+  }
 }
